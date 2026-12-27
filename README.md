@@ -1,0 +1,22 @@
+# HiBrowser
+
+HiBrowser is a small, static TV-browser start page. It provides direct links to public websites and lets you save your own web addresses in the browser's local storage. External pages open as normal browser pages; they are not framed or proxied by HiBrowser.
+
+## Host the app
+
+The app has no build step or runtime dependencies. Publish `index.html` at the root of a static HTTPS site. For GitHub Pages, create a public repository, add this file at the repository root, then enable Pages for the default branch and root (`/(root)`) in the repository's Pages settings. GitHub will provide the final HTTPS URL after deployment.
+
+## Open it from VIDAA Debug
+
+On the Hisense H58A6100IL with VIDAA U2.5:
+
+1. Publish the site and wait until the HTTPS page is available.
+2. Open the TV's built-in browser and its **Debug** section.
+3. Enter `HiBrowser` as the app name and the deployed HTTPS page URL as the app URL.
+4. Save/launch the entry and use the remote's directional keys to move between controls and tiles. Select a tile to open the website.
+
+The menu labels and behavior may differ by VIDAA firmware. HiBrowser is an ordinary hosted web page; it does not modify firmware, replace the system browser, or install a native application.
+
+## Compatibility notes
+
+The page uses plain HTML, CSS, and ES5 JavaScript, with no framework, module loader, or browser API beyond common DOM features and optional local storage. If local storage is unavailable, the page reports that saved links will not persist. Older TV browsers may not support individual destination websites, video playback, or their current TLS requirements. Verify on the target TV; the VIDAA U2.5 browser is not available in this development environment.

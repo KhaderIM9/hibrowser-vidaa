@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10151d">
+  <title>HiBrowser</title>
+  <style>
+    * { box-sizing: border-box; }
+    html { background: #10151d; }
+    body {
+      margin: 0;
+      background: #10151d;
+      color: #f3f6fa;
+      font: 18px/1.45 Arial, Helvetica, sans-serif;
+    }
+    .page { width: 100%; max-width: 1440px; margin: 0 auto; padding: 34px 5.2% 48px; }
+    .top { overflow: hidden; margin-bottom: 36px; }
+    .brand { float: left; font-size: 30px; font-weight: bold; letter-spacing: .4px; }
+    .brand-mark { color: #63d7bd; }
+    .hint { float: right; padding-top: 9px; color: #9da9b7; font-size: 15px; }
+    h1 { margin: 0 0 8px; font-size: 35px; line-height: 1.2; }
+    .intro { max-width: 820px; margin: 0 0 25px; color: #aeb9c7; font-size: 18px; }
+    .address { overflow: hidden; max-width: 900px; margin-bottom: 35px; }
+    .address input {
+      float: left;
+      width: 68%;
+      height: 58px;
+      padding: 0 18px;
+      border: 2px solid #394553;
+      border-radius: 8px 0 0 8px;
+      background: #1b232e;
+      color: #fff;
+      font: inherit;
+    }
+    .address button {
+      float: left;
+      width: 16%;
+      height: 58px;
+      border: 0;
+      border-left: 1px solid #36434e;
+      background: #63d7bd;
+      color: #10201e;
+      font: bold 16px Arial, Helvetica, sans-serif;
+      cursor: pointer;
+    }
+    .address button:last-child { border-radius: 0 8px 8px 0; }
+    h2 { margin: 0 0 14px; font-size: 21px; }
+    .tiles { overflow: hidden; margin: 0 -8px 31px; }
+    .tile {
+      display: block;
+      float: left;
+      width: 23%;
+      min-height: 142px;
+      margin: 0 1% 14px;
+      padding: 19px;
+      border: 2px solid #303b48;
+      border-radius: 9px;
+      background: #1b232e;
+      color: #f3f6fa;
+      text-decoration: none;
+    }
+    .tile:hover, .tile:focus, .address input:focus, .address button:focus, .remove:focus {
+      outline: 3px solid #63d7bd;
+      outline-offset: 3px;
+    }
+    .tile:focus, .tile:hover { background: #25313d; }
+    .tile-icon { display: block; margin-bottom: 12px; color: #63d7bd; font-size: 24px; font-weight: bold; }
+    .tile-title { display: block; margin-bottom: 4px; font-size: 19px; font-weight: bold; }
+    .tile-note { display: block; color: #aeb9c7; font-size: 14px; }
+    .saved .tile { min-height: 112px; }
+    .remove {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 5px 9px;
+      border: 1px solid #697787;
+      border-radius: 5px;
+      background: transparent;
+      color: #d7e0e9;
+      font: 14px Arial, Helvetica, sans-serif;
+      cursor: pointer;
+    }
+    .status { min-height: 24px; margin: -25px 0 22px; color: #f2c879; font-size: 14px; }
+    .empty { color: #9da9b7; font-size: 15px; }
+    .footer { margin-top: 17px; padding-top: 18px; border-top: 1px solid #303b48; color: #8995a3; font-size: 14px; }
+    @media (max-width: 760px) {
+      .page { padding: 24px 5% 36px; }
+      .hint { display: none; }
+      .tile { width: 48%; min-height: 130px; }
+      h1 { font-size: 29px; }
+      .address input { width: 50%; padding: 0 10px; font-size: 15px; }
+      .address button { width: 25%; padding: 0 3px; font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="top">
+      <div class="brand"><span class="brand-mark">Hi</span>Browser</div>
+      <div class="hint">Use the remote to move between tiles</div>
+    </header>
+
+    <h1>Your web, one click away</h1>
+    <p class="intro">Open a website directly in your TV browser, or save a link here for quick access. Websites open in this browser; they are not embedded inside HiBrowser.</p>
+
+    <form class="address" id="address-form">
+      <input id="address-input" type="text" placeholder="Enter a website address (https://...)" aria-label="Website address" autocomplete="url">
+      <button type="submit">Open</button>
+      <button type="button" id="save-button">Save link</button>
+    </form>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+
+    <section aria-labelledby="popular-heading">
+      <h2 id="popular-heading">Popular destinations</h2>
+      <div class="tiles" id="popular-tiles">
+        <a class="tile" href="https://www.youtube.com/" data-url="https://www.youtube.com/">
+          <span class="tile-icon">▶</span><span class="tile-title">YouTube</span><span class="tile-note">Videos and channels</span>
+        </a>
+        <a class="tile" href="https://www.ted.com/" data-url="https://www.ted.com/">
+          <span class="tile-icon">T</span><span class="tile-title">TED</span><span class="tile-note">Ideas worth sharing</span>
+        </a>
+        <a class="tile" href="https://archive.org/details/movies" data-url="https://archive.org/details/movies">
+          <span class="tile-icon">A</span><span class="tile-title">Internet Archive</span><span class="tile-note">Movies and public collections</span>
+        </a>
+        <a class="tile" href="https://www.nasa.gov/watch/" data-url="https://www.nasa.gov/watch/">
+          <span class="tile-icon">N</span><span class="tile-title">NASA+</span><span class="tile-note">Official NASA video</span>
+        </a>
+      </div>
+    </section>
+
+    <section aria-labelledby="saved-heading">
+      <h2 id="saved-heading">Your saved links</h2>
+      <div class="tiles saved" id="saved-tiles"></div>
+      <p class="empty" id="empty-note">No saved links yet. Enter a web address above and choose “Save link”.</p>
+    </section>
+    <footer class="footer">Some websites may not work in older TV browsers or may require a separate app. HiBrowser does not provide or host video content.</footer>
+  </main>
+
+  <script>
+    (function () {
+      var input = document.getElementById("address-input");
+      var form = document.getElementById("address-form");
+      var status = document.getElementById("status");
+      var savedTiles = document.getElementById("saved-tiles");
+      var emptyNote = document.getElementById("empty-note");
+      var storageKey = "hibrowser-links-v1";
+      var links = [];
+      var storageAvailable = true;
+
+      function setStatus(message) {
+        status.innerHTML = "";
+        status.appendChild(document.createTextNode(message));
+      }
+
+      function readLinks() {
+        try {
+          var stored = window.localStorage.getItem(storageKey);
+          var parsed = stored ? JSON.parse(stored) : [];
+          links = [];
+          if (parsed && typeof parsed.length === "number") {
+            var i;
+            for (i = 0; i < parsed.length; i += 1) {
+              if (parsed[i] && typeof parsed[i].url === "string") {
+                var safeUrl = normalizeUrl(parsed[i].url);
+                if (safeUrl && safeUrl === parsed[i].url) {
+                  links.push({ url: safeUrl, title: urlLabel(safeUrl) });
+                }
+              }
+            }
+          }
+        } catch (error) {
+          links = [];
+          storageAvailable = false;
+        }
+      }
+
+      function saveLinks() {
+        if (!storageAvailable) {
+          return false;
+        }
+        try {
+          window.localStorage.setItem(storageKey, JSON.stringify(links));
+          return true;
+        } catch (error) {
+          storageAvailable = false;
+          return false;
+        }
+      }
+
+      function normalizeUrl(value) {
+        var url = value.replace(/^\s+|\s+$/g, "");
+        if (!url) {
+          return "";
+        }
+        if (!/^https?:\/\//i.test(url)) {
+          url = "https://" + url;
+        }
+        if (!/^https?:\/\/[^\/\s?#:]+(?::[0-9]+)?(?:[\/?#]|$)/i.test(url)) {
+          return "";
+        }
+        return url;
+      }
+
+      function urlLabel(url) {
+        return url.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+      }
+
+      function openUrl(url) {
+        window.location.href = url;
+      }
+
+      function addSavedLink(url) {
+        var i;
+        for (i = 0; i < links.length; i += 1) {
+          if (links[i].url === url) {
+            setStatus("That link is already saved.");
+            return;
+          }
+        }
+        links.push({ url: url, title: urlLabel(url) });
+        if (saveLinks()) {
+          setStatus("Link saved.");
+        } else {
+          setStatus("This browser could not save links. The link is available until you leave this page.");
+        }
+        renderLinks();
+      }
+
+      function removeSavedLink(index) {
+        links.splice(index, 1);
+        if (!saveLinks()) {
+          setStatus("Link removed for this visit, but this browser could not update saved links.");
+        } else {
+          setStatus("Link removed.");
+        }
+        renderLinks();
+      }
+
+      function renderLinks() {
+        var i;
+        savedTiles.innerHTML = "";
+        emptyNote.style.display = links.length ? "none" : "block";
+        for (i = 0; i < links.length; i += 1) {
+          (function (index) {
+            var link = links[index];
+            var tile = document.createElement("div");
+            var anchor = document.createElement("a");
+            var icon = document.createElement("span");
+            var title = document.createElement("span");
+            var note = document.createElement("span");
+            var remove = document.createElement("button");
+
+            tile.className = "tile";
+            anchor.href = link.url;
+            anchor.className = "saved-link";
+            anchor.setAttribute("data-url", link.url);
+            icon.className = "tile-icon";
+            icon.appendChild(document.createTextNode("↗"));
+            title.className = "tile-title";
+            title.appendChild(document.createTextNode(link.title || urlLabel(link.url)));
+            note.className = "tile-note";
+            note.appendChild(document.createTextNode(link.url));
+            anchor.appendChild(icon);
+            anchor.appendChild(title);
+            anchor.appendChild(note);
+            remove.className = "remove";
+            remove.type = "button";
+            remove.appendChild(document.createTextNode("Remove"));
+            remove.onclick = function () { removeSavedLink(index); };
+            tile.appendChild(anchor);
+            tile.appendChild(remove);
+            savedTiles.appendChild(tile);
+          }(i));
+        }
+      }
+
+      form.onsubmit = function (event) {
+        var url = normalizeUrl(input.value);
+        if (event && event.preventDefault) {
+          event.preventDefault();
+        }
+        if (!url) {
+          setStatus("Enter a valid website address, such as example.com.");
+          input.focus();
+          return false;
+        }
+        openUrl(url);
+        return false;
+      };
+
+      document.getElementById("save-button").onclick = function () {
+        var url = normalizeUrl(input.value);
+        if (!url) {
+          setStatus("Enter a valid website address, such as example.com.");
+          input.focus();
+          return;
+        }
+        addSavedLink(url);
+      };
+
+      document.onkeydown = function (event) {
+        event = event || window.event;
+        var key = event ? event.keyCode : window.event.keyCode;
+        var active = document.activeElement;
+        if (key !== 37 && key !== 38 && key !== 39 && key !== 40) {
+          return;
+        }
+        if (active && active.tagName === "INPUT" && (key === 37 || key === 39)) {
+          return;
+        }
+
+        var items = document.querySelectorAll("a[href], button, input");
+        var current = -1;
+        var currentRect;
+        var bestIndex = -1;
+        var bestScore = 1000000000;
+        var i;
+        for (i = 0; i < items.length; i += 1) {
+          if (items[i] === active) {
+            current = i;
+            break;
+          }
+        }
+        if (current < 0) {
+          return;
+        }
+        currentRect = items[current].getBoundingClientRect();
+        for (i = 0; i < items.length; i += 1) {
+          if (i !== current) {
+            var rect = items[i].getBoundingClientRect();
+            var dx = rect.left + rect.width / 2 - (currentRect.left + currentRect.width / 2);
+            var dy = rect.top + rect.height / 2 - (currentRect.top + currentRect.height / 2);
+            var primary;
+            var secondary;
+            if ((key === 37 && dx >= 0) || (key === 39 && dx <= 0) ||
+                (key === 38 && dy >= 0) || (key === 40 && dy <= 0)) {
+              continue;
+            }
+            primary = (key === 37 || key === 39) ? Math.abs(dx) : Math.abs(dy);
+            secondary = (key === 37 || key === 39) ? Math.abs(dy) : Math.abs(dx);
+            var score = primary + secondary * 2.5;
+            if (score < bestScore) {
+              bestScore = score;
+              bestIndex = i;
+            }
+          }
+        }
+        if (bestIndex >= 0) {
+          if (event.preventDefault) {
+            event.preventDefault();
+          } else {
+            event.returnValue = false;
+          }
+          items[bestIndex].focus();
+        }
+      };
+
+      readLinks();
+      renderLinks();
+      if (!storageAvailable) {
+        setStatus("Saved links are unavailable in this browser; new links will only last for this visit.");
+      }
+    }());
+  </script>
+</body>
+</html>
