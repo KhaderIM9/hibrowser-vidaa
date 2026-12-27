@@ -45,6 +45,9 @@
       cursor: pointer;
     }
     .address button:last-child { border-radius: 0 8px 8px 0; }
+    .media-help { max-width: 900px; margin: -4px 0 13px; color: #aeb9c7; font-size: 15px; }
+    .media-form input { width: 84%; }
+    .media-player { display: none; width: 100%; max-width: 900px; margin: 14px 0 30px; background: #000; }
     h2 { margin: 0 0 14px; font-size: 21px; }
     .tiles { overflow: hidden; margin: 0 -8px 31px; }
     .tile {
@@ -90,6 +93,7 @@
       h1 { font-size: 29px; }
       .address input { width: 50%; padding: 0 10px; font-size: 15px; }
       .address button { width: 25%; padding: 0 3px; font-size: 14px; }
+      .media-form input { width: 75%; }
     }
   </style>
 </head>
@@ -128,6 +132,17 @@
       </div>
     </section>
 
+    <section aria-labelledby="player-heading">
+      <h2 id="player-heading">Lightweight video player</h2>
+      <p class="media-help">Use a direct HTTP(S) video-file or stream URL. The TV browser plays it with its built-in video player; it does not load a streaming site's full web page. Shahid page links and DRM-protected streams cannot be played here.</p>
+      <form class="address media-form" id="media-form">
+        <input id="media-input" type="text" placeholder="Direct video URL (for example, an MP4 link)" aria-label="Direct video URL" autocomplete="url">
+        <button type="submit">Load video</button>
+      </form>
+      <div class="status" id="media-status" role="status" aria-live="polite"></div>
+      <video class="media-player" id="media-player" controls preload="none" playsinline tabindex="0"></video>
+    </section>
+
     <section aria-labelledby="saved-heading">
       <h2 id="saved-heading">Your saved links</h2>
       <div class="tiles saved" id="saved-tiles"></div>
@@ -143,6 +158,10 @@
       var status = document.getElementById("status");
       var savedTiles = document.getElementById("saved-tiles");
       var emptyNote = document.getElementById("empty-note");
+      var mediaForm = document.getElementById("media-form");
+      var mediaInput = document.getElementById("media-input");
+      var mediaStatus = document.getElementById("media-status");
+      var mediaPlayer = document.getElementById("media-player");
       var storageKey = "hibrowser-links-v1";
       var links = [];
       var storageAvailable = true;
@@ -150,6 +169,11 @@
       function setStatus(message) {
         status.innerHTML = "";
         status.appendChild(document.createTextNode(message));
+      }
+
+      function setMediaStatus(message) {
+        mediaStatus.innerHTML = "";
+        mediaStatus.appendChild(document.createTextNode(message));
       }
 
       function readLinks() {
@@ -299,6 +323,34 @@
         addSavedLink(url);
       };
 
+      mediaPlayer.onerror = function () {
+        setMediaStatus("This video could not be played. Check that the URL is a direct video stream in a format supported by the TV browser; website pages and DRM-protected streams are not supported here.");
+      };
+
+      mediaForm.onsubmit = function (event) {
+        var url = normalizeUrl(mediaInput.value);
+        if (event && event.preventDefault) {
+          event.preventDefault();
+        }
+        if (!url) {
+          setMediaStatus("Enter a valid HTTP(S) video URL.");
+          mediaInput.focus();
+          return false;
+        }
+        if (!mediaPlayer || typeof mediaPlayer.canPlayType !== "function") {
+          setMediaStatus("This TV browser does not support HTML5 video playback.");
+          return false;
+        }
+        mediaPlayer.style.display = "block";
+        mediaPlayer.src = url;
+        mediaPlayer.load();
+        setMediaStatus("Video URL set. Press Play in the player controls; the TV must support its format.");
+        if (mediaPlayer.focus) {
+          mediaPlayer.focus();
+        }
+        return false;
+      };
+
       document.onkeydown = function (event) {
         event = event || window.event;
         var key = event ? event.keyCode : window.event.keyCode;
@@ -306,11 +358,18 @@
         if (key !== 37 && key !== 38 && key !== 39 && key !== 40) {
           return;
         }
+        if (active && active.tagName === "VIDEO") {
+          return;
+        }
         if (active && active.tagName === "INPUT" && (key === 37 || key === 39)) {
           return;
         }
 
-        var items = document.querySelectorAll("a[href], button, input");
+        var focusableSelector = "a[href], button, input";
+        if (mediaPlayer.style.display === "block") {
+          focusableSelector += ", video[controls]";
+        }
+        var items = document.querySelectorAll(focusableSelector);
         var current = -1;
         var currentRect;
         var bestIndex = -1;
