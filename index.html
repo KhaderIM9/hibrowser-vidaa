@@ -3,424 +3,237 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10151d">
-  <title>HiBrowser</title>
-  <style>
-    * { box-sizing: border-box; }
-    html { background: #10151d; }
-    body {
-      margin: 0;
-      background: #10151d;
-      color: #f3f6fa;
-      font: 18px/1.45 Arial, Helvetica, sans-serif;
-    }
-    .page { width: 100%; max-width: 1440px; margin: 0 auto; padding: 34px 5.2% 48px; }
-    .top { overflow: hidden; margin-bottom: 36px; }
-    .brand { float: left; font-size: 30px; font-weight: bold; letter-spacing: .4px; }
-    .brand-mark { color: #63d7bd; }
-    .hint { float: right; padding-top: 9px; color: #9da9b7; font-size: 15px; }
-    h1 { margin: 0 0 8px; font-size: 35px; line-height: 1.2; }
-    .intro { max-width: 820px; margin: 0 0 25px; color: #aeb9c7; font-size: 18px; }
-    .address { overflow: hidden; max-width: 900px; margin-bottom: 35px; }
-    .address input {
-      float: left;
-      width: 68%;
-      height: 58px;
-      padding: 0 18px;
-      border: 2px solid #394553;
-      border-radius: 8px 0 0 8px;
-      background: #1b232e;
-      color: #fff;
-      font: inherit;
-    }
-    .address button {
-      float: left;
-      width: 16%;
-      height: 58px;
-      border: 0;
-      border-left: 1px solid #36434e;
-      background: #63d7bd;
-      color: #10201e;
-      font: bold 16px Arial, Helvetica, sans-serif;
-      cursor: pointer;
-    }
-    .address button:last-child { border-radius: 0 8px 8px 0; }
-    .media-help { max-width: 900px; margin: -4px 0 13px; color: #aeb9c7; font-size: 15px; }
-    .media-form input { width: 84%; }
-    .media-player { display: none; width: 100%; max-width: 900px; margin: 14px 0 30px; background: #000; }
-    h2 { margin: 0 0 14px; font-size: 21px; }
-    .tiles { overflow: hidden; margin: 0 -8px 31px; }
-    .tile {
-      display: block;
-      float: left;
-      width: 23%;
-      min-height: 142px;
-      margin: 0 1% 14px;
-      padding: 19px;
-      border: 2px solid #303b48;
-      border-radius: 9px;
-      background: #1b232e;
-      color: #f3f6fa;
-      text-decoration: none;
-    }
-    .tile:hover, .tile:focus, .address input:focus, .address button:focus, .remove:focus {
-      outline: 3px solid #63d7bd;
-      outline-offset: 3px;
-    }
-    .tile:focus, .tile:hover { background: #25313d; }
-    .tile-icon { display: block; margin-bottom: 12px; color: #63d7bd; font-size: 24px; font-weight: bold; }
-    .tile-title { display: block; margin-bottom: 4px; font-size: 19px; font-weight: bold; }
-    .tile-note { display: block; color: #aeb9c7; font-size: 14px; }
-    .saved .tile { min-height: 112px; }
-    .remove {
-      display: inline-block;
-      margin-top: 12px;
-      padding: 5px 9px;
-      border: 1px solid #697787;
-      border-radius: 5px;
-      background: transparent;
-      color: #d7e0e9;
-      font: 14px Arial, Helvetica, sans-serif;
-      cursor: pointer;
-    }
-    .status { min-height: 24px; margin: -25px 0 22px; color: #f2c879; font-size: 14px; }
-    .empty { color: #9da9b7; font-size: 15px; }
-    .footer { margin-top: 17px; padding-top: 18px; border-top: 1px solid #303b48; color: #8995a3; font-size: 14px; }
-    @media (max-width: 760px) {
-      .page { padding: 24px 5% 36px; }
-      .hint { display: none; }
-      .tile { width: 48%; min-height: 130px; }
-      h1 { font-size: 29px; }
-      .address input { width: 50%; padding: 0 10px; font-size: 15px; }
-      .address button { width: 25%; padding: 0 3px; font-size: 14px; }
-      .media-form input { width: 75%; }
-    }
-  </style>
+  <meta name="theme-color" content="#080d17">
+  <title>HiBrowser — TV Media Browser</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main class="page">
-    <header class="top">
-      <div class="brand"><span class="brand-mark">Hi</span>Browser</div>
-      <div class="hint">Use the remote to move between tiles</div>
+  <div class="app-shell">
+    <header class="app-header">
+      <button class="brand" type="button" data-view="home" aria-label="HiBrowser home">
+        <span class="brand-icon">H</span><span>HiBrowser</span>
+      </button>
+      <nav class="main-nav" id="main-nav" aria-label="Main navigation">
+        <button type="button" data-view="home">Home</button>
+        <button type="button" data-view="discover">Discover</button>
+        <button type="button" data-view="movies">Movies</button>
+        <button type="button" data-view="series">Series</button>
+        <button type="button" data-view="live">Live TV</button>
+        <button type="button" data-view="iptv">IPTV</button>
+        <button type="button" data-view="browser">Browser</button>
+        <button type="button" data-view="sources">My Sources</button>
+        <button type="button" data-view="favorites">Favorites</button>
+        <button type="button" data-view="settings">Settings</button>
+      </nav>
     </header>
 
-    <h1>Your web, one click away</h1>
-    <p class="intro">Open a website in this TV browser, or save a link here for quick access. HiBrowser opens web addresses in the current browser page.</p>
+    <main id="main-content">
+      <section class="screen" id="screen-home" aria-labelledby="home-title">
+        <div class="hero-panel">
+          <div class="hero-copy">
+            <p class="eyebrow">YOUR TV. YOUR SOURCES.</p>
+            <h1 id="home-title">A lighter way to explore media</h1>
+            <p>Browse your own playlists and websites. Play direct streams with the TV browser's native video engine.</p>
+            <div class="hero-actions">
+              <button class="button button-primary" type="button" data-view="iptv">Browse IPTV</button>
+              <button class="button button-secondary" type="button" data-view="browser">Open browser</button>
+            </div>
+          </div>
+          <div class="hero-mark" aria-hidden="true">H</div>
+        </div>
 
-    <form class="address" id="address-form">
-      <input id="address-input" type="text" placeholder="Enter a website address (https://...)" aria-label="Website address" autocomplete="url">
-      <button type="submit">Open</button>
-      <button type="button" id="save-button">Save link</button>
-    </form>
-    <div class="status" id="status" role="status" aria-live="polite"></div>
+        <div class="section-heading">
+          <div><p class="eyebrow">PICK UP WHERE YOU LEFT OFF</p><h2>Continue watching</h2></div>
+          <button class="text-button" type="button" data-view="iptv">Open player</button>
+        </div>
+        <div class="card-row" id="continue-list"></div>
+        <p class="empty-note" id="continue-empty">Nothing to resume yet. Play a direct stream from an IPTV playlist to see it here.</p>
 
-    <section aria-labelledby="popular-heading">
-      <h2 id="popular-heading">Popular destinations</h2>
-      <div class="tiles" id="popular-tiles">
-        <a class="tile" href="https://www.youtube.com/" target="_self" data-url="https://www.youtube.com/">
-          <span class="tile-icon">▶</span><span class="tile-title">YouTube</span><span class="tile-note">Videos and channels</span>
-        </a>
-        <a class="tile" href="https://www.ted.com/" target="_self" data-url="https://www.ted.com/">
-          <span class="tile-icon">T</span><span class="tile-title">TED</span><span class="tile-note">Ideas worth sharing</span>
-        </a>
-        <a class="tile" href="https://archive.org/details/movies" target="_self" data-url="https://archive.org/details/movies">
-          <span class="tile-icon">A</span><span class="tile-title">Internet Archive</span><span class="tile-note">Movies and public collections</span>
-        </a>
-        <a class="tile" href="https://www.nasa.gov/watch/" target="_self" data-url="https://www.nasa.gov/watch/">
-          <span class="tile-icon">N</span><span class="tile-title">NASA+</span><span class="tile-note">Official NASA video</span>
-        </a>
-      </div>
-    </section>
+        <div class="section-heading">
+          <div><p class="eyebrow">YOUR LIBRARY</p><h2>Recently visited</h2></div>
+          <button class="text-button" type="button" data-view="browser">Browse the web</button>
+        </div>
+        <div class="card-row" id="recent-list"></div>
+        <p class="empty-note" id="recent-empty">Websites you open will appear here.</p>
 
-    <section aria-labelledby="player-heading">
-      <h2 id="player-heading">Lightweight video player</h2>
-      <p class="media-help">Use a direct HTTP(S) video-file or stream URL. The TV browser plays it with its built-in video player; it does not load a streaming site's full web page. Shahid page links and DRM-protected streams cannot be played here.</p>
-      <form class="address media-form" id="media-form">
-        <input id="media-input" type="text" placeholder="Direct video URL (for example, an MP4 link)" aria-label="Direct video URL" autocomplete="url">
-        <button type="submit">Load video</button>
-      </form>
-      <div class="status" id="media-status" role="status" aria-live="polite"></div>
-      <video class="media-player" id="media-player" controls preload="none" playsinline tabindex="0"></video>
-    </section>
+        <div class="section-heading">
+          <div><p class="eyebrow">YOUR SHORTCUTS</p><h2>My sources</h2></div>
+          <button class="text-button" type="button" data-view="sources">Manage sources</button>
+        </div>
+        <div class="card-row" id="home-sources"></div>
+        <p class="empty-note" id="home-sources-empty">Add a website or playlist in My Sources to create a shortcut.</p>
+      </section>
 
-    <section aria-labelledby="saved-heading">
-      <h2 id="saved-heading">Your saved links</h2>
-      <div class="tiles saved" id="saved-tiles"></div>
-      <p class="empty" id="empty-note">No saved links yet. Enter a web address above and choose “Save link”.</p>
-    </section>
-    <footer class="footer">HiBrowser opens HTTP(S) links in this browser and does not launch external apps. A website or the TV browser may still request an app handoff or new window; a hosted web page cannot override that behavior. Some websites may not work on older TVs.</footer>
-  </main>
+      <section class="screen is-hidden" id="screen-discover" aria-labelledby="discover-title">
+        <p class="eyebrow">SEARCH YOUR SOURCES</p>
+        <h1 id="discover-title">Discover</h1>
+        <form class="search-bar" id="search-form">
+          <input id="search-input" type="text" aria-label="Search sources and media" placeholder="Search channels, sources, bookmarks">
+          <button class="button button-primary" type="submit">Search</button>
+          <button class="button button-secondary" id="search-web" type="button">Search web</button>
+        </form>
+        <div class="tv-keyboard" id="tv-keyboard" aria-label="On-screen keyboard"></div>
+        <div class="section-heading"><div><p class="eyebrow">MATCHING ITEMS</p><h2>Results</h2></div></div>
+        <div class="card-row" id="search-results"></div>
+        <p class="empty-note" id="search-empty">Enter a search term to find saved items and loaded playlist entries.</p>
+      </section>
 
-  <script>
-    (function () {
-      var input = document.getElementById("address-input");
-      var form = document.getElementById("address-form");
-      var status = document.getElementById("status");
-      var savedTiles = document.getElementById("saved-tiles");
-      var emptyNote = document.getElementById("empty-note");
-      var mediaForm = document.getElementById("media-form");
-      var mediaInput = document.getElementById("media-input");
-      var mediaStatus = document.getElementById("media-status");
-      var mediaPlayer = document.getElementById("media-player");
-      var storageKey = "hibrowser-links-v1";
-      var links = [];
-      var storageAvailable = true;
+      <section class="screen is-hidden" id="screen-movies" aria-labelledby="movies-title">
+        <p class="eyebrow">YOUR SOURCES</p><h1 id="movies-title">Movies</h1>
+        <p class="section-note">Titles are shown only when your playlist or catalog provides them. No third-party catalog is fabricated.</p>
+        <div class="card-row" id="movies-list"></div>
+        <p class="empty-note" id="movies-empty">Load a playlist with movie titles or a movie category to see matching entries here.</p>
+      </section>
 
-      function setStatus(message) {
-        status.innerHTML = "";
-        status.appendChild(document.createTextNode(message));
-      }
+      <section class="screen is-hidden" id="screen-series" aria-labelledby="series-title">
+        <p class="eyebrow">YOUR SOURCES</p><h1 id="series-title">Series</h1>
+        <p class="section-note">Episode details depend on metadata supplied by your catalog.</p>
+        <div class="card-row" id="series-list"></div>
+        <p class="empty-note" id="series-empty">Load a playlist with series titles or a series category to see matching entries here.</p>
+      </section>
 
-      function setMediaStatus(message) {
-        mediaStatus.innerHTML = "";
-        mediaStatus.appendChild(document.createTextNode(message));
-      }
+      <section class="screen is-hidden" id="screen-live" aria-labelledby="live-title">
+        <p class="eyebrow">LIVE STREAMS</p><h1 id="live-title">Live TV</h1>
+        <div class="toolbar">
+          <select id="live-group" aria-label="Filter live channels"><option value="">All groups</option></select>
+          <input id="live-search" type="text" aria-label="Search live channels" placeholder="Filter channels">
+          <button class="button button-secondary" type="button" data-view="iptv">Load playlist</button>
+        </div>
+        <div class="card-row" id="live-list"></div>
+        <p class="empty-note" id="live-empty">Load an M3U playlist with channel entries to browse live streams.</p>
+      </section>
 
-      function readLinks() {
-        try {
-          var stored = window.localStorage.getItem(storageKey);
-          var parsed = stored ? JSON.parse(stored) : [];
-          links = [];
-          if (parsed && typeof parsed.length === "number") {
-            var i;
-            for (i = 0; i < parsed.length; i += 1) {
-              if (parsed[i] && typeof parsed[i].url === "string") {
-                var safeUrl = normalizeUrl(parsed[i].url);
-                if (safeUrl && safeUrl === parsed[i].url) {
-                  links.push({ url: safeUrl, title: urlLabel(safeUrl) });
-                }
-              }
-            }
-          }
-        } catch (error) {
-          links = [];
-          storageAvailable = false;
-        }
-      }
+      <section class="screen is-hidden" id="screen-iptv" aria-labelledby="iptv-title">
+        <p class="eyebrow">M3U · JSON · XML/FXML</p><h1 id="iptv-title">IPTV & playlists</h1>
+        <p class="section-note">Add a public playlist URL or choose a local file. Remote sources must allow browser access (CORS). Entries are limited to keep memory use down.</p>
+        <div class="playlist-layout">
+          <div class="playlist-panel">
+            <form class="source-form compact-form" id="playlist-form">
+              <label for="playlist-url">Playlist URL</label>
+              <input id="playlist-url" type="text" placeholder="https://example.com/channels.m3u">
+              <div class="form-actions">
+                <button class="button button-primary" type="submit">Load playlist</button>
+                <button class="button button-secondary" id="choose-playlist-file" type="button">Choose file</button>
+                <input id="playlist-file" type="file" accept=".m3u,.m3u8,.json,.xml,.fxml,text/plain,application/json,application/xml">
+              </div>
+            </form>
+            <div class="toolbar">
+              <select id="playlist-group" aria-label="Filter playlist group"><option value="">All groups</option></select>
+              <input id="playlist-search" type="text" placeholder="Filter entries" aria-label="Filter playlist entries">
+            </div>
+            <p class="status-line" id="playlist-status" role="status" aria-live="polite">No playlist loaded.</p>
+            <div class="channel-list" id="playlist-items"></div>
+            <p class="empty-note" id="playlist-empty">Add your own playlist to begin. HiBrowser does not include or host channels.</p>
+          </div>
+          <div class="player-panel">
+            <div class="player-heading">
+              <div><p class="eyebrow">NATIVE TV PLAYER</p><h2 id="now-playing-title">Choose a stream</h2></div>
+              <button class="icon-button" id="favorite-current" type="button" aria-label="Add current stream to favorites" title="Add to favorites">☆</button>
+            </div>
+            <video id="media-player" controls preload="none" playsinline tabindex="0"></video>
+            <p class="status-line" id="player-status" role="status" aria-live="polite">Video support depends on VIDAA's codecs and stream policy.</p>
+            <div class="player-controls">
+              <button class="button button-secondary" id="seek-back" type="button">−10 sec</button>
+              <button class="button button-secondary" id="play-pause" type="button">Play / Pause</button>
+              <button class="button button-secondary" id="seek-forward" type="button">+10 sec</button>
+              <button class="button button-secondary" id="volume-down" type="button">Volume −</button>
+              <button class="button button-secondary" id="volume-up" type="button">Volume +</button>
+              <button class="button button-secondary" id="mute-toggle" type="button">Mute</button>
+              <button class="button button-secondary" id="fullscreen-toggle" type="button">Fullscreen</button>
+            </div>
+            <div class="progress-row"><progress id="playback-progress" max="1" value="0"></progress><span id="playback-time">--:-- / --:--</span></div>
+            <form class="toolbar subtitle-form" id="subtitle-form">
+              <input id="subtitle-url" type="text" placeholder="Optional WebVTT subtitle URL" aria-label="Subtitle WebVTT URL">
+              <button class="button button-secondary" type="submit">Add subtitles</button>
+            </form>
+            <p class="small-note">Direct, browser-supported streams only. DRM-protected sites and website pages cannot be played by this player.</p>
+          </div>
+        </div>
+      </section>
 
-      function saveLinks() {
-        if (!storageAvailable) {
-          return false;
-        }
-        try {
-          window.localStorage.setItem(storageKey, JSON.stringify(links));
-          return true;
-        } catch (error) {
-          storageAvailable = false;
-          return false;
-        }
-      }
+      <section class="screen is-hidden" id="screen-browser" aria-labelledby="browser-title">
+        <p class="eyebrow">WEB BROWSER</p><h1 id="browser-title">Browse the web</h1>
+        <form class="browser-toolbar" id="browser-form">
+          <button class="icon-button" id="browser-back" type="button" aria-label="Go back">←</button>
+          <button class="icon-button" id="browser-forward" type="button" aria-label="Go forward">→</button>
+          <button class="icon-button" id="browser-reload" type="button" aria-label="Reload">↻</button>
+          <input id="browser-url" type="text" aria-label="Website address" placeholder="https://example.com">
+          <button class="button button-primary" type="submit">Go</button>
+          <button class="icon-button" id="bookmark-current" type="button" aria-label="Save bookmark">☆</button>
+          <button class="button button-secondary" id="open-full-page" type="button">Open full page</button>
+        </form>
+        <p class="status-line" id="browser-status" role="status" aria-live="polite">Some sites refuse to load in an embedded frame. Use “Open full page” if the view is blank.</p>
+        <iframe id="browser-frame" title="Website preview" sandbox="allow-forms allow-scripts allow-same-origin allow-popups" allow="autoplay; fullscreen" allowfullscreen></iframe>
+        <p class="small-note">Frame policies, mixed-content rules, logins, and DRM are controlled by each website and VIDAA. Full-page navigation leaves HiBrowser; use the TV browser Back button to return.</p>
+      </section>
 
-      function normalizeUrl(value) {
-        var url = value.replace(/^\s+|\s+$/g, "");
-        if (!url) {
-          return "";
-        }
-        if (!/^https?:\/\//i.test(url)) {
-          url = "https://" + url;
-        }
-        if (!/^https?:\/\/[^\/\s?#:]+(?::[0-9]+)?(?:[\/?#]|$)/i.test(url)) {
-          return "";
-        }
-        return url;
-      }
+      <section class="screen is-hidden" id="screen-sources" aria-labelledby="sources-title">
+        <p class="eyebrow">YOUR LIBRARY</p><h1 id="sources-title">My Sources</h1>
+        <form class="source-form" id="source-form">
+          <input id="source-edit-id" type="hidden" value="">
+          <label for="source-name">Name</label><input id="source-name" required maxlength="80" placeholder="My playlist">
+          <label for="source-url">URL</label><input id="source-url" required placeholder="https://example.com/list.m3u">
+          <label for="source-type">Source type</label>
+          <select id="source-type"><option value="playlist">M3U / JSON / XML playlist</option><option value="website">Website</option></select>
+          <label for="source-category">Category (optional)</label><input id="source-category" maxlength="60" placeholder="News, Sports, Personal">
+          <label for="source-description">Description (optional)</label><input id="source-description" maxlength="160" placeholder="What this source contains">
+          <div class="form-actions">
+            <button class="button button-primary" id="source-save" type="submit">Add source</button>
+            <button class="button button-secondary" id="source-cancel-edit" type="button" style="display:none">Cancel edit</button>
+          </div>
+        </form>
+        <div class="card-row" id="source-list"></div>
+        <p class="empty-note" id="source-empty">No sources yet. Add a site or a playlist URL you are authorized to use.</p>
+      </section>
 
-      function urlLabel(url) {
-        return url.replace(/^https?:\/\//i, "").replace(/\/$/, "");
-      }
+      <section class="screen is-hidden" id="screen-favorites" aria-labelledby="favorites-title">
+        <p class="eyebrow">SAVED FOR LATER</p><h1 id="favorites-title">Favorites & bookmarks</h1>
+        <h2>Favorite streams</h2><div class="card-row" id="favorite-list"></div>
+        <p class="empty-note" id="favorite-empty">Favorite playlist entries using the star next to the player.</p>
+        <h2>Website bookmarks</h2><div class="card-row" id="bookmark-list"></div>
+        <p class="empty-note" id="bookmark-empty">Save a website bookmark from the browser toolbar.</p>
+      </section>
 
-      function openUrl(url) {
-        window.location.href = url;
-      }
+      <section class="screen is-hidden" id="screen-settings" aria-labelledby="settings-title">
+        <p class="eyebrow">PREFERENCES & DATA</p><h1 id="settings-title">Settings</h1>
+        <div class="settings-grid">
+          <div class="settings-card">
+            <h2>Startup</h2>
+            <label for="startup-screen">Open on startup</label>
+            <select id="startup-screen"><option value="home">Home</option><option value="browser">Browser</option><option value="iptv">IPTV</option></select>
+          </div>
+          <div class="settings-card">
+            <h2>Data</h2>
+            <p class="small-note">Sources, bookmarks, history, favorites, and playback progress are stored on this device when browser storage is available.</p>
+            <div class="form-actions">
+              <button class="button button-secondary" id="export-data" type="button">Export settings</button>
+              <button class="button button-secondary" id="choose-import-file" type="button">Import settings</button>
+              <input id="import-data" type="file" accept="application/json,.json">
+              <button class="button button-secondary" id="clear-history" type="button">Clear history</button>
+              <button class="button button-danger" id="reset-app" type="button">Reset app data</button>
+            </div>
+            <textarea id="export-output" class="export-output" readonly aria-label="Exported configuration" placeholder="Exported configuration appears here if downloads are unavailable"></textarea>
+          </div>
+          <div class="settings-card">
+            <h2>Compatibility</h2>
+            <p id="capability-info" class="small-note">Checking browser features…</p>
+            <p class="small-note">HiBrowser is a hosted web app, not a VIDAA-native application. Direct web browsing, codecs, storage, and remote keys depend on your TV browser.</p>
+          </div>
+          <div class="settings-card">
+            <h2>Not connected</h2>
+            <p class="small-note">No media catalogs, EPG feeds, or server credentials are bundled. Jellyfin/Emby/Plex and XMLTV integrations need per-server API access and CORS support; add only sources you trust.</p>
+          </div>
+        </div>
+      </section>
+    </main>
 
-      function addSavedLink(url) {
-        var i;
-        for (i = 0; i < links.length; i += 1) {
-          if (links[i].url === url) {
-            setStatus("That link is already saved.");
-            return;
-          }
-        }
-        links.push({ url: url, title: urlLabel(url) });
-        if (saveLinks()) {
-          setStatus("Link saved.");
-        } else {
-          setStatus("This browser could not save links. The link is available until you leave this page.");
-        }
-        renderLinks();
-      }
-
-      function removeSavedLink(index) {
-        links.splice(index, 1);
-        if (!saveLinks()) {
-          setStatus("Link removed for this visit, but this browser could not update saved links.");
-        } else {
-          setStatus("Link removed.");
-        }
-        renderLinks();
-      }
-
-      function renderLinks() {
-        var i;
-        savedTiles.innerHTML = "";
-        emptyNote.style.display = links.length ? "none" : "block";
-        for (i = 0; i < links.length; i += 1) {
-          (function (index) {
-            var link = links[index];
-            var tile = document.createElement("div");
-            var anchor = document.createElement("a");
-            var icon = document.createElement("span");
-            var title = document.createElement("span");
-            var note = document.createElement("span");
-            var remove = document.createElement("button");
-
-            tile.className = "tile";
-            anchor.href = link.url;
-            anchor.target = "_self";
-            anchor.className = "saved-link";
-            anchor.setAttribute("data-url", link.url);
-            icon.className = "tile-icon";
-            icon.appendChild(document.createTextNode("↗"));
-            title.className = "tile-title";
-            title.appendChild(document.createTextNode(link.title || urlLabel(link.url)));
-            note.className = "tile-note";
-            note.appendChild(document.createTextNode(link.url));
-            anchor.appendChild(icon);
-            anchor.appendChild(title);
-            anchor.appendChild(note);
-            remove.className = "remove";
-            remove.type = "button";
-            remove.appendChild(document.createTextNode("Remove"));
-            remove.onclick = function () { removeSavedLink(index); };
-            tile.appendChild(anchor);
-            tile.appendChild(remove);
-            savedTiles.appendChild(tile);
-          }(i));
-        }
-      }
-
-      form.onsubmit = function (event) {
-        var url = normalizeUrl(input.value);
-        if (event && event.preventDefault) {
-          event.preventDefault();
-        }
-        if (!url) {
-          setStatus("Enter a valid website address, such as example.com.");
-          input.focus();
-          return false;
-        }
-        openUrl(url);
-        return false;
-      };
-
-      document.getElementById("save-button").onclick = function () {
-        var url = normalizeUrl(input.value);
-        if (!url) {
-          setStatus("Enter a valid website address, such as example.com.");
-          input.focus();
-          return;
-        }
-        addSavedLink(url);
-      };
-
-      mediaPlayer.onerror = function () {
-        setMediaStatus("This video could not be played. Check that the URL is a direct video stream in a format supported by the TV browser; website pages and DRM-protected streams are not supported here.");
-      };
-
-      mediaForm.onsubmit = function (event) {
-        var url = normalizeUrl(mediaInput.value);
-        if (event && event.preventDefault) {
-          event.preventDefault();
-        }
-        if (!url) {
-          setMediaStatus("Enter a valid HTTP(S) video URL.");
-          mediaInput.focus();
-          return false;
-        }
-        if (!mediaPlayer || typeof mediaPlayer.canPlayType !== "function") {
-          setMediaStatus("This TV browser does not support HTML5 video playback.");
-          return false;
-        }
-        mediaPlayer.style.display = "block";
-        mediaPlayer.src = url;
-        mediaPlayer.load();
-        setMediaStatus("Video URL set. Press Play in the player controls; the TV must support its format.");
-        if (mediaPlayer.focus) {
-          mediaPlayer.focus();
-        }
-        return false;
-      };
-
-      document.onkeydown = function (event) {
-        event = event || window.event;
-        var key = event ? event.keyCode : window.event.keyCode;
-        var active = document.activeElement;
-        if (key !== 37 && key !== 38 && key !== 39 && key !== 40) {
-          return;
-        }
-        if (active && active.tagName === "VIDEO") {
-          return;
-        }
-        if (active && active.tagName === "INPUT" && (key === 37 || key === 39)) {
-          return;
-        }
-
-        var focusableSelector = "a[href], button, input";
-        if (mediaPlayer.style.display === "block") {
-          focusableSelector += ", video[controls]";
-        }
-        var items = document.querySelectorAll(focusableSelector);
-        var current = -1;
-        var currentRect;
-        var bestIndex = -1;
-        var bestScore = 1000000000;
-        var i;
-        for (i = 0; i < items.length; i += 1) {
-          if (items[i] === active) {
-            current = i;
-            break;
-          }
-        }
-        if (current < 0) {
-          return;
-        }
-        currentRect = items[current].getBoundingClientRect();
-        for (i = 0; i < items.length; i += 1) {
-          if (i !== current) {
-            var rect = items[i].getBoundingClientRect();
-            var dx = rect.left + rect.width / 2 - (currentRect.left + currentRect.width / 2);
-            var dy = rect.top + rect.height / 2 - (currentRect.top + currentRect.height / 2);
-            var primary;
-            var secondary;
-            if ((key === 37 && dx >= 0) || (key === 39 && dx <= 0) ||
-                (key === 38 && dy >= 0) || (key === 40 && dy <= 0)) {
-              continue;
-            }
-            primary = (key === 37 || key === 39) ? Math.abs(dx) : Math.abs(dy);
-            secondary = (key === 37 || key === 39) ? Math.abs(dy) : Math.abs(dx);
-            var score = primary + secondary * 2.5;
-            if (score < bestScore) {
-              bestScore = score;
-              bestIndex = i;
-            }
-          }
-        }
-        if (bestIndex >= 0) {
-          if (event.preventDefault) {
-            event.preventDefault();
-          } else {
-            event.returnValue = false;
-          }
-          items[bestIndex].focus();
-        }
-      };
-
-      readLinks();
-      renderLinks();
-      if (!storageAvailable) {
-        setStatus("Saved links are unavailable in this browser; new links will only last for this visit.");
-      }
-    }());
-  </script>
+    <footer class="app-footer">
+      <span id="app-status" role="status" aria-live="polite">Ready</span>
+      <span class="footer-hint">Remote: arrows to move · OK to select · Back to return</span>
+    </footer>
+  </div>
+  <script src="src/storage.js"></script>
+  <script src="src/playlist-parser.js"></script>
+  <script src="src/app.js"></script>
 </body>
 </html>
