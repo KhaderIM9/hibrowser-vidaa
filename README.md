@@ -4,15 +4,15 @@ HiBrowser is a small, static TV-browser start page. It provides direct links to 
 
 ## Host the app
 
-The app has no build step or runtime dependencies. Publish `index.html` at the root of a static HTTPS site. For GitHub Pages, create a public repository, add this file at the repository root, then enable Pages for the default branch and root (`/(root)`) in the repository's Pages settings. GitHub will provide the final HTTPS URL after deployment.
+The app has no build step or runtime dependencies. This release is hosted on GitHub Pages at <https://khaderim9.github.io/hibrowser-vidaa/>. The repository's `main` branch and root (`/(root)`) are configured as the Pages source; future commits are published automatically after GitHub finishes its deployment. For another copy, publish `index.html` at the root of any static HTTPS site.
 
 ## Open it from VIDAA Debug
 
 On the Hisense H58A6100IL with VIDAA U2.5:
 
-1. Publish the site and wait until the HTTPS page is available.
+1. Open <https://khaderim9.github.io/hibrowser-vidaa/> on a computer or phone first to confirm the page has finished deploying.
 2. Open the TV's built-in browser and its **Debug** section.
-3. Enter `HiBrowser` as the app name and the deployed HTTPS page URL as the app URL.
+3. Enter `HiBrowser` as the app name and `https://khaderim9.github.io/hibrowser-vidaa/` as the app URL.
 4. Save/launch the entry and use the remote's directional keys to move between controls and tiles. Select a tile to open the website.
 
 The menu labels and behavior may differ by VIDAA firmware. HiBrowser is an ordinary hosted web page; it does not modify firmware, replace the system browser, or install a native application.
