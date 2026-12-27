@@ -1,6 +1,6 @@
 # HiBrowser
 
-HiBrowser is a small, static TV-browser start page. It provides direct links to public websites and lets you save your own web addresses in the browser's local storage. External pages open as normal browser pages; they are not framed or proxied by HiBrowser.
+HiBrowser is a small, static TV-browser start page. It provides direct links to public websites and lets you save your own web addresses in the browser's local storage. Every link HiBrowser opens is an HTTP(S) page in the current browser tab; it does not call or require a separate app.
 
 ## Host the app
 
@@ -19,4 +19,4 @@ The menu labels and behavior may differ by VIDAA firmware. HiBrowser is an ordin
 
 ## Compatibility notes
 
-The page uses plain HTML, CSS, and ES5 JavaScript, with no framework, module loader, or browser API beyond common DOM features and optional local storage. If local storage is unavailable, the page reports that saved links will not persist. Older TV browsers may not support individual destination websites, video playback, or their current TLS requirements. Verify on the target TV; the VIDAA U2.5 browser is not available in this development environment.
+The page uses plain HTML, CSS, and ES5 JavaScript, with no framework, module loader, or browser API beyond common DOM features and optional local storage. If local storage is unavailable, the page reports that saved links will not persist. HiBrowser keeps its own links in the same tab, but a destination website or VIDAA browser can still request an app handoff, open a new window, or be incompatible; a hosted web page cannot prevent behavior controlled by the site or TV browser. Verify on the target TV; the VIDAA U2.5 browser is not available in this development environment.

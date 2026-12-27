@@ -101,7 +101,7 @@
     </header>
 
     <h1>Your web, one click away</h1>
-    <p class="intro">Open a website directly in your TV browser, or save a link here for quick access. Websites open in this browser; they are not embedded inside HiBrowser.</p>
+    <p class="intro">Open a website in this TV browser, or save a link here for quick access. HiBrowser opens web addresses in the current browser page.</p>
 
     <form class="address" id="address-form">
       <input id="address-input" type="text" placeholder="Enter a website address (https://...)" aria-label="Website address" autocomplete="url">
@@ -113,16 +113,16 @@
     <section aria-labelledby="popular-heading">
       <h2 id="popular-heading">Popular destinations</h2>
       <div class="tiles" id="popular-tiles">
-        <a class="tile" href="https://www.youtube.com/" data-url="https://www.youtube.com/">
+        <a class="tile" href="https://www.youtube.com/" target="_self" data-url="https://www.youtube.com/">
           <span class="tile-icon">▶</span><span class="tile-title">YouTube</span><span class="tile-note">Videos and channels</span>
         </a>
-        <a class="tile" href="https://www.ted.com/" data-url="https://www.ted.com/">
+        <a class="tile" href="https://www.ted.com/" target="_self" data-url="https://www.ted.com/">
           <span class="tile-icon">T</span><span class="tile-title">TED</span><span class="tile-note">Ideas worth sharing</span>
         </a>
-        <a class="tile" href="https://archive.org/details/movies" data-url="https://archive.org/details/movies">
+        <a class="tile" href="https://archive.org/details/movies" target="_self" data-url="https://archive.org/details/movies">
           <span class="tile-icon">A</span><span class="tile-title">Internet Archive</span><span class="tile-note">Movies and public collections</span>
         </a>
-        <a class="tile" href="https://www.nasa.gov/watch/" data-url="https://www.nasa.gov/watch/">
+        <a class="tile" href="https://www.nasa.gov/watch/" target="_self" data-url="https://www.nasa.gov/watch/">
           <span class="tile-icon">N</span><span class="tile-title">NASA+</span><span class="tile-note">Official NASA video</span>
         </a>
       </div>
@@ -133,7 +133,7 @@
       <div class="tiles saved" id="saved-tiles"></div>
       <p class="empty" id="empty-note">No saved links yet. Enter a web address above and choose “Save link”.</p>
     </section>
-    <footer class="footer">Some websites may not work in older TV browsers or may require a separate app. HiBrowser does not provide or host video content.</footer>
+    <footer class="footer">HiBrowser opens HTTP(S) links in this browser and does not launch external apps. A website or the TV browser may still request an app handoff or new window; a hosted web page cannot override that behavior. Some websites may not work on older TVs.</footer>
   </main>
 
   <script>
@@ -252,6 +252,7 @@
 
             tile.className = "tile";
             anchor.href = link.url;
+            anchor.target = "_self";
             anchor.className = "saved-link";
             anchor.setAttribute("data-url", link.url);
             icon.className = "tile-icon";
