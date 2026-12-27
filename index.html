@@ -20,7 +20,7 @@
         <button type="button" data-view="series">Series</button>
         <button type="button" data-view="live">Live TV</button>
         <button type="button" data-view="iptv">IPTV</button>
-        <button type="button" data-view="browser">Browser</button>
+        <button type="button" data-view="browser">Web Preview</button>
         <button type="button" data-view="sources">My Sources</button>
         <button type="button" data-view="favorites">Favorites</button>
         <button type="button" data-view="settings">Settings</button>
@@ -36,7 +36,7 @@
             <p>Browse your own playlists and websites. Play direct streams with the TV browser's native video engine.</p>
             <div class="hero-actions">
               <button class="button button-primary" type="button" data-view="iptv">Browse IPTV</button>
-              <button class="button button-secondary" type="button" data-view="browser">Open browser</button>
+              <button class="button button-secondary" type="button" data-view="browser">Preview website</button>
             </div>
           </div>
           <div class="hero-mark" aria-hidden="true">H</div>
@@ -51,7 +51,7 @@
 
         <div class="section-heading">
           <div><p class="eyebrow">YOUR LIBRARY</p><h2>Recently visited</h2></div>
-          <button class="text-button" type="button" data-view="browser">Browse the web</button>
+          <button class="text-button" type="button" data-view="browser">Web preview</button>
         </div>
         <div class="card-row" id="recent-list"></div>
         <p class="empty-note" id="recent-empty">Websites you open will appear here.</p>
@@ -152,7 +152,7 @@
       </section>
 
       <section class="screen is-hidden" id="screen-browser" aria-labelledby="browser-title">
-        <p class="eyebrow">WEB BROWSER</p><h1 id="browser-title">Browse the web</h1>
+        <p class="eyebrow">LIMITED EMBEDDED WEB VIEW</p><h1 id="browser-title">Website preview</h1>
         <form class="browser-toolbar" id="browser-form">
           <button class="icon-button" id="browser-back" type="button" aria-label="Go back">←</button>
           <button class="icon-button" id="browser-forward" type="button" aria-label="Go forward">→</button>
@@ -160,11 +160,10 @@
           <input id="browser-url" type="text" aria-label="Website address" placeholder="https://example.com">
           <button class="button button-primary" type="submit">Go</button>
           <button class="icon-button" id="bookmark-current" type="button" aria-label="Save bookmark">☆</button>
-          <button class="button button-secondary" id="open-full-page" type="button">Open full page</button>
         </form>
-        <p class="status-line" id="browser-status" role="status" aria-live="polite">Some sites refuse to load in an embedded frame. Use “Open full page” if the view is blank.</p>
-        <iframe id="browser-frame" title="Website preview" sandbox="allow-forms allow-scripts allow-same-origin allow-popups" allow="autoplay; fullscreen" allowfullscreen></iframe>
-        <p class="small-note">Frame policies, mixed-content rules, logins, and DRM are controlled by each website and VIDAA. Full-page navigation leaves HiBrowser; use the TV browser Back button to return.</p>
+        <p class="status-line" id="browser-status" role="status" aria-live="polite">This app has no independent web-rendering engine. Sites that permit framing can appear here; blocked sites cannot be opened from this URL-launched app.</p>
+        <iframe id="browser-frame" title="Embedded website preview, not an independent browser engine" sandbox="allow-forms allow-scripts allow-same-origin" allow="autoplay; fullscreen" allowfullscreen></iframe>
+        <p class="small-note">Website links remain inside this frame; popups and top-level navigation are blocked. The VIDAA system browser still supplies the rendering engine, so this view is not a standalone browser and cannot bypass site frame policies, login rules, or DRM.</p>
       </section>
 
       <section class="screen is-hidden" id="screen-sources" aria-labelledby="sources-title">

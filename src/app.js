@@ -15,6 +15,8 @@
   var lastProgressSave = 0;
   var browserHistory = [];
   var browserHistoryIndex = -1;
+  var browserFrameUrl = "";
+  var browserLoadTimer = null;
   var maximumPlaylistCharacters = 1000000;
   var maximumSavedHistory = 100;
   var maximumSavedProgress = 100;
@@ -279,7 +281,7 @@
     card.appendChild(titleNode);
     card.appendChild(detailNode);
     if (action) {
-      card.appendChild(makeButton(actionLabel || "Open", "button button-primary", action));
+      card.appendChild(makeButton(actionLabel || "Preview", "button button-primary", action));
     }
     if (secondaryAction) {
       card.appendChild(makeButton(secondaryLabel || "Remove", "button button-secondary", secondaryAction));
@@ -302,7 +304,7 @@
         makeMediaCard(recent, visit.title, visit.url, function () {
           openBrowser(visit.url, true);
           showView("browser");
-        }, "Open");
+        }, "Preview");
       }(state.history[i]));
     }
     var progressItems = [];
@@ -343,8 +345,7 @@
       return;
     }
     byId("browser-url").value = safeUrl;
-    byId("browser-frame").src = safeUrl;
-    setText(byId("browser-status"), "Loading in an embedded frame. If the page stays blank, its frame policy may block embedding.");
+    loadBrowserFrame(safeUrl);
     if (record !== false) {
       browserHistory = browserHistory.slice(0, browserHistoryIndex + 1);
       browserHistory.push(safeUrl);
@@ -352,6 +353,22 @@
       addHistory(safeUrl);
     }
     showView("browser");
+  }
+
+  function loadBrowserFrame(url) {
+    browserFrameUrl = url;
+    if (browserLoadTimer) {
+      window.clearTimeout(browserLoadTimer);
+      browserLoadTimer = null;
+    }
+    setText(byId("browser-status"), "Loading inside HiBrowser's embedded view. The site may refuse to be framed.");
+    byId("browser-frame").src = url;
+    browserLoadTimer = window.setTimeout(function () {
+      if (browserFrameUrl === url) {
+        browserLoadTimer = null;
+        setText(byId("browser-status"), "No frame load response yet. The page may be slow or block embedding; this app cannot hand it to another browser.");
+      }
+    }, 20000);
   }
 
   function addBookmark(url) {
@@ -415,19 +432,24 @@
         setText(byId("browser-status"), "No page to reload.");
         return;
       }
-      byId("browser-frame").src = url;
-    };
-    byId("open-full-page").onclick = function () {
-      var url = normalizeInputUrl(byId("browser-url").value);
-      if (url) {
-        window.location.href = url;
-      }
+      loadBrowserFrame(url);
     };
     byId("bookmark-current").onclick = function () {
       addBookmark(byId("browser-url").value);
     };
     byId("browser-frame").onload = function () {
-      setText(byId("browser-status"), "Page response received. If this area is blank, the website disallows embedding; choose Open full page.");
+      if (browserLoadTimer) {
+        window.clearTimeout(browserLoadTimer);
+        browserLoadTimer = null;
+      }
+      setText(byId("browser-status"), "Embedded frame responded. If it is blank or shows an error, the site may deny embedding; no external-browser handoff is available.");
+    };
+    byId("browser-frame").onerror = function () {
+      if (browserLoadTimer) {
+        window.clearTimeout(browserLoadTimer);
+        browserLoadTimer = null;
+      }
+      setText(byId("browser-status"), "The embedded page could not be loaded. Check the URL or connection; this app cannot open it in another browser.");
     };
   }
 
@@ -448,7 +470,7 @@
           (source.description ? " · " + source.description : ""));
         card.appendChild(title);
         card.appendChild(detail);
-        card.appendChild(makeButton(source.type === "website" ? "Open site" : "Load list",
+        card.appendChild(makeButton(source.type === "website" ? "Preview site" : "Load list",
           "button button-primary", function () {
             if (source.type === "website") {
               openBrowser(source.url, true);
@@ -502,7 +524,7 @@
             showView("iptv");
             loadPlaylistUrl(source.url, source.name);
           }
-        }, source.type === "website" ? "Open" : "Load");
+        }, source.type === "website" ? "Preview" : "Load");
       }(state.sources[i]));
     }
     byId("home-sources-empty").style.display = state.sources.length ? "none" : "block";
@@ -1100,12 +1122,12 @@
             byId("playlist-url").value = source.url;
             loadPlaylistUrl(source.url, source.name);
           }
-        }, source.type === "website" ? "Open" : "Load");
+        }, source.type === "website" ? "Preview" : "Load");
       }(state.sources[i]));
     }
     for (i = 0; i < state.bookmarks.length; i += 1) {
       (function (bookmark) {
-        addIfMatched(bookmark.title, bookmark.url, function () { openBrowser(bookmark.url, true); }, "Open");
+        addIfMatched(bookmark.title, bookmark.url, function () { openBrowser(bookmark.url, true); }, "Preview");
       }(state.bookmarks[i]));
     }
     for (i = 0; i < state.favorites.length; i += 1) {
@@ -1120,7 +1142,7 @@
       (function (visit) {
         addIfMatched(visit.title, visit.url, function () {
           openBrowser(visit.url, true);
-        }, "Open");
+        }, "Preview");
       }(state.history[i]));
     }
     for (i = 0; i < state.watchHistory.length; i += 1) {
@@ -1210,7 +1232,7 @@
     for (i = 0; i < state.bookmarks.length; i += 1) {
       (function (bookmark) {
         makeMediaCard(bookmarks, bookmark.title, bookmark.url,
-          function () { openBrowser(bookmark.url, true); }, "Open",
+          function () { openBrowser(bookmark.url, true); }, "Preview",
           function () { removeBookmark(bookmark.url); }, "Remove");
       }(state.bookmarks[i]));
     }
