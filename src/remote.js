@@ -39,6 +39,8 @@
     "93": "MENU",
     "10133": "MENU",
     "457": "MENU",
+    // Home (when not editing text)
+    "36": "HOME",
     // Media keys
     "179": "PLAY_PAUSE",
     "10252": "PLAY_PAUSE",
@@ -54,6 +56,29 @@
     "406": "COLOR_BLUE"
   };
 
+  function setKeyMappings(customMap) {
+    var k;
+    if (!customMap || typeof customMap !== "object") {
+      return;
+    }
+    for (k in customMap) {
+      if (Object.prototype.hasOwnProperty.call(customMap, k)) {
+        KEY_ACTIONS[String(k)] = String(customMap[k]);
+      }
+    }
+  }
+
+  function getKeyMappings() {
+    var copy = {};
+    var k;
+    for (k in KEY_ACTIONS) {
+      if (Object.prototype.hasOwnProperty.call(KEY_ACTIONS, k)) {
+        copy[k] = KEY_ACTIONS[k];
+      }
+    }
+    return copy;
+  }
+
   function resolveAction(keyCode, keyName) {
     var codeStr = String(keyCode || 0);
     var name = String(keyName || "");
@@ -64,6 +89,7 @@
     if (name === "Enter" || name === "Accept" || name === "Select") { return "OK"; }
     if (name === "Escape" || name === "GoBack" || name === "BrowserBack" || name === "Back") { return "BACK"; }
     if (name === "ContextMenu" || name === "Menu") { return "MENU"; }
+    if (name === "Home") { return "HOME"; }
     if (name === "MediaPlayPause") { return "PLAY_PAUSE"; }
     if (name === "MediaPlay") { return "PLAY"; }
     if (name === "MediaPause") { return "PAUSE"; }
@@ -72,6 +98,7 @@
     if (name === "MediaFastForward") { return "FAST_FORWARD"; }
     if (KEY_ACTIONS[codeStr]) { return KEY_ACTIONS[codeStr]; }
     if (keyCode === 8 || name === "Backspace") { return "BACKSPACE"; }
+    if (keyCode === 32 || name === " ") { return "SPACE"; }
     return "";
   }
 
@@ -465,6 +492,24 @@
       return;
     }
 
+    if (action === "HOME" && !isEditing) {
+      utils.preventDefault(event);
+      if (actionHandlers.onHome) {
+        actionHandlers.onHome(event);
+      } else {
+        focusFirstIn(getActiveContainer());
+      }
+      return;
+    }
+
+    if (action === "SPACE" && !isEditing && !isSelect) {
+      if (active && active.getAttribute && active.getAttribute("data-focusable") === "true" && active.click) {
+        utils.preventDefault(event);
+        active.click();
+        return;
+      }
+    }
+
     if (action === "PLAY_PAUSE" || action === "PLAY" || action === "PAUSE" ||
         action === "STOP" || action === "REWIND" || action === "FAST_FORWARD") {
       if (actionHandlers.onMediaKey && actionHandlers.onMediaKey(action, event)) {
@@ -601,6 +646,8 @@
   window.HiBrowserRemote = {
     bindGlobalEvents: bindGlobalEvents,
     setHandlers: setHandlers,
+    setKeyMappings: setKeyMappings,
+    getKeyMappings: getKeyMappings,
     applyFocus: applyFocus,
     getFocusedElement: getFocusedElement,
     focusFirstIn: focusFirstIn,

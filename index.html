@@ -10,6 +10,9 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="is-ltr">
+  <noscript>
+    <p style="padding:24px;color:#f8fafc;background:#060b12;font-family:Arial,sans-serif;">HiBrowser requires JavaScript enabled in your TV browser.</p>
+  </noscript>
   <div class="browser-app" id="browser-app">
     <!-- Slim Single-Row Full-Screen Browser Top Bar -->
     <header class="chrome-bar" id="chrome-bar">
@@ -38,7 +41,7 @@
         <button class="chrome-btn" id="btn-lite" type="button" data-i18n-aria="btnLite" title="Lite / Video">&#9654;</button>
         <button class="chrome-btn" id="btn-kb" type="button" data-i18n-aria="btnKeyboard" title="Keyboard">⌨</button>
         <button class="chrome-btn" id="btn-bookmark" type="button" data-i18n-aria="btnBookmark" title="Bookmark">☆</button>
-        <button class="chrome-btn chrome-btn-tabs" id="btn-tabs" type="button" title="Tabs"><span id="tabs-count">1</span></button>
+        <button class="chrome-btn chrome-btn-tabs" id="btn-tabs" type="button" data-i18n-aria="navTabs" aria-label="Tabs" title="Tabs"><span id="tabs-count">1</span></button>
         <button class="chrome-btn" id="btn-fullscreen" type="button" data-i18n-aria="btnFullscreen" title="Full Screen">⛶</button>
         <button class="chrome-btn" id="btn-menu" type="button" data-i18n-aria="btnMenu" title="Menu">&#9776;</button>
       </div>
@@ -149,7 +152,7 @@
   </div>
 
   <!-- MODAL: Quick Menu Drawer -->
-  <div class="modal-backdrop is-hidden" id="modal-menu">
+  <div class="modal-backdrop is-hidden" role="dialog" aria-modal="true" id="modal-menu">
     <div class="modal-card modal-md">
       <div class="modal-head">
         <h2 data-i18n="modalQuickMenu">Menu</h2>
@@ -172,7 +175,7 @@
   </div>
 
   <!-- MODAL: Tabs Manager -->
-  <div class="modal-backdrop is-hidden" id="modal-tabs">
+  <div class="modal-backdrop is-hidden" role="dialog" aria-modal="true" id="modal-tabs">
     <div class="modal-card modal-md">
       <div class="modal-head">
         <h2 data-i18n="navTabs">Tabs</h2>
@@ -187,7 +190,7 @@
   </div>
 
   <!-- MODAL: Bookmarks Manager -->
-  <div class="modal-backdrop is-hidden" id="modal-bookmarks">
+  <div class="modal-backdrop is-hidden" role="dialog" aria-modal="true" id="modal-bookmarks">
     <div class="modal-card modal-lg">
       <div class="modal-head">
         <h2 data-i18n="navBookmarks">Bookmarks</h2>
@@ -205,7 +208,7 @@
   </div>
 
   <!-- MODAL: History Manager -->
-  <div class="modal-backdrop is-hidden" id="modal-history">
+  <div class="modal-backdrop is-hidden" role="dialog" aria-modal="true" id="modal-history">
     <div class="modal-card modal-lg">
       <div class="modal-head">
         <h2 data-i18n="navHistory">History</h2>
@@ -223,7 +226,7 @@
   </div>
 
   <!-- MODAL: Settings & Compact Compatibility Diagnostics -->
-  <div class="modal-backdrop is-hidden" id="modal-settings">
+  <div class="modal-backdrop is-hidden" role="dialog" aria-modal="true" id="modal-settings">
     <div class="modal-card modal-lg">
       <div class="modal-head">
         <h2 data-i18n="navSettings">Settings &amp; Info</h2>
@@ -288,7 +291,7 @@
   </div>
 
   <!-- MODAL: On-Screen TV Keyboard -->
-  <div class="modal-backdrop is-hidden" id="modal-keyboard">
+  <div class="modal-backdrop is-hidden" role="dialog" aria-modal="true" id="modal-keyboard">
     <div class="modal-card modal-xl">
       <div class="modal-head">
         <h2 id="kb-modal-title" data-i18n="kbTitle">TV Keyboard</h2>
@@ -301,7 +304,7 @@
   </div>
 
   <!-- MODAL: Add / Edit Bookmark -->
-  <div class="modal-backdrop is-hidden" id="modal-bookmark-edit">
+  <div class="modal-backdrop is-hidden" role="dialog" aria-modal="true" id="modal-bookmark-edit">
     <div class="modal-card modal-sm">
       <h2 id="bm-edit-title" data-i18n="modalAddBookmark">Add Bookmark</h2>
       <form id="bm-edit-form">
@@ -325,7 +328,7 @@
   </div>
 
   <!-- MODAL: Confirm -->
-  <div class="modal-backdrop is-hidden" id="modal-confirm">
+  <div class="modal-backdrop is-hidden" role="dialog" aria-modal="true" id="modal-confirm">
     <div class="modal-card modal-sm">
       <h2 id="confirm-title">Confirm</h2>
       <p id="confirm-body" class="confirm-body"></p>
@@ -337,7 +340,7 @@
   </div>
 
   <!-- MODAL: Ultra-Light Native Video Player & Lite Page Extractor -->
-  <div class="modal-backdrop is-hidden" id="modal-lite">
+  <div class="modal-backdrop is-hidden" role="dialog" aria-modal="true" id="modal-lite">
     <div class="modal-card modal-xl">
       <div class="modal-head">
         <h2 data-i18n="liteTitle">Lite Video &amp; Reader</h2>
