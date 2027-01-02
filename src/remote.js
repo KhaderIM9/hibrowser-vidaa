@@ -13,6 +13,11 @@
   var activeModalId = "";
   var hudEnabled = false;
   var lastActionLabel = "";
+  var lastDirTime = 0;
+  var lastOkTime = 0;
+  var DIR_REPEAT_MS = 85;
+  var OK_DEBOUNCE_MS = 220;
+  var domObserver = null;
 
   var KEY_ACTIONS = {
     // Directional arrows
@@ -487,14 +492,26 @@
             utils.preventDefault(event);
             actionHandlers.onInputEnter(active);
           }
-          // Non-standard TV OK keyCodes (29443 etc.) need synthetic click
+          // Non-standard TV OK keyCodes (29443 etc.) need synthetic click with double-activation guard
           if (code !== 13 && (tag === "BUTTON" || tag === "A") && active.click) {
+            var nowOk = new Date().getTime();
+            if (nowOk - lastOkTime < OK_DEBOUNCE_MS) {
+              utils.preventDefault(event);
+              return;
+            }
+            lastOkTime = nowOk;
             utils.preventDefault(event);
             active.click();
           }
           return;
         }
         if (active.getAttribute && active.getAttribute("data-focusable") === "true" && active.click) {
+          var nowFocusOk = new Date().getTime();
+          if (nowFocusOk - lastOkTime < OK_DEBOUNCE_MS) {
+            utils.preventDefault(event);
+            return;
+          }
+          lastOkTime = nowFocusOk;
           utils.preventDefault(event);
           active.click();
         }
@@ -526,6 +543,13 @@
           return;
         }
       }
+
+      var nowDir = new Date().getTime();
+      if (nowDir - lastDirTime < DIR_REPEAT_MS) {
+        utils.preventDefault(event);
+        return;
+      }
+      lastDirTime = nowDir;
 
       utils.preventDefault(event);
       moveSpatial(action);
@@ -573,6 +597,19 @@
         target = target.parentNode;
       }
     }, true);
+    if (typeof window.MutationObserver === "function" && !domObserver && document.body) {
+      try {
+        domObserver = new window.MutationObserver(function () {
+          if (currentFocusEl && !isElementVisible(currentFocusEl)) {
+            utils.removeClass(currentFocusEl, "tv-focus");
+            currentFocusEl = null;
+          }
+        });
+        domObserver.observe(document.body, { childList: true, subtree: true });
+      } catch (err) {
+        domObserver = null;
+      }
+    }
   }
 
   window.HiBrowserRemote = {

@@ -3,421 +3,298 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-  <meta name="theme-color" content="#070c14">
-  <meta name="description" content="HiBrowser — Lightweight Smart TV Web Browser optimized for Hisense VIDAA OS and legacy WebKit with full remote control support.">
-  <title>HiBrowser — Smart TV Web Browser</title>
+  <meta name="theme-color" content="#060b12">
+  <meta name="description" content="HiBrowser — Full-Screen Smart TV Web Browser optimized for Hisense VIDAA OS with remote-control focus navigation.">
+  <title>HiBrowser — Full-Screen TV Browser</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='2' width='24' height='24' rx='6' fill='%230ea5e9'/%3E%3Cpath d='M8 7v14M20 7v14M8 14h12' stroke='%23fff' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="is-ltr">
-  <div class="app-shell">
-    <!-- Top TV Header -->
-    <header class="app-header">
-      <div class="header-left">
-        <button class="brand-btn" type="button" data-nav-view="home" aria-label="HiBrowser Home">
-          <span class="brand-logo" aria-hidden="true">
-            <svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
-              <rect x="2" y="2" width="24" height="24" rx="6" fill="#0ea5e9"/>
-              <path d="M8 7v14M20 7v14M8 14h12" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
-            </svg>
-          </span>
-          <span class="brand-name">HiBrowser</span>
-        </button>
+  <div class="browser-app" id="browser-app">
+    <!-- Slim Single-Row Full-Screen Browser Top Bar -->
+    <header class="chrome-bar" id="chrome-bar">
+      <div class="chrome-nav">
+        <button class="chrome-btn" id="btn-back" type="button" data-i18n-aria="btnBack" title="Back">&#8592;</button>
+        <button class="chrome-btn" id="btn-forward" type="button" data-i18n-aria="btnForward" title="Forward">&#8594;</button>
+        <button class="chrome-btn" id="btn-reload" type="button" data-i18n-aria="btnReload" title="Reload">&#8635;</button>
+        <button class="chrome-btn is-hidden" id="btn-stop" type="button" data-i18n-aria="btnStop" title="Stop">&#9632;</button>
+        <button class="chrome-btn" id="btn-home" type="button" data-i18n-aria="btnHome" title="New Tab / Home">&#8962;</button>
       </div>
 
-      <nav class="main-nav" aria-label="Main navigation">
-        <button class="nav-btn is-active" type="button" data-nav-view="home" data-i18n="navHome">Home</button>
-        <button class="nav-btn" type="button" data-nav-view="browser" data-i18n="navBrowser">Browser</button>
-        <button class="nav-btn" type="button" data-nav-view="bookmarks" data-i18n="navBookmarks">Bookmarks</button>
-        <button class="nav-btn" type="button" data-nav-view="history" data-i18n="navHistory">History</button>
-        <button class="nav-btn" type="button" data-nav-view="media" data-i18n="navMedia">Media</button>
-        <button class="nav-btn" type="button" data-nav-view="diagnostics" data-i18n="navDiagnostics">Diagnostics</button>
-        <button class="nav-btn" type="button" data-nav-view="settings" data-i18n="navSettings">Settings</button>
-      </nav>
+      <form class="chrome-address-form" id="address-form">
+        <input id="address-input" class="chrome-address-input" type="text" dir="ltr" autocomplete="off"
+          data-i18n-placeholder="addressPlaceholder"
+          placeholder="Enter URL (example.com) or search Google…">
+        <button class="chrome-btn chrome-btn-go" id="btn-go" type="submit" data-i18n="btnGo">Go</button>
+      </form>
 
-      <div class="header-right">
-        <span class="connection-badge is-online" id="connection-badge">
-          <span class="conn-dot"></span>
-          <span id="connection-text" data-i18n="statusOnline">Online</span>
-        </span>
-        <span class="header-clock" id="header-clock">--:--</span>
-        <button class="header-pill-btn" id="header-lang-btn" type="button" data-i18n="langToggle">عربي</button>
-        <button class="header-pill-btn" id="header-menu-btn" type="button" data-i18n="btnMenu">Menu</button>
+      <div class="chrome-actions">
+        <button class="chrome-btn" id="btn-kb" type="button" data-i18n-aria="btnKeyboard" title="Keyboard">⌨</button>
+        <button class="chrome-btn" id="btn-bookmark" type="button" data-i18n-aria="btnBookmark" title="Bookmark">☆</button>
+        <button class="chrome-btn chrome-btn-tabs" id="btn-tabs" type="button" title="Tabs"><span id="tabs-count">1</span></button>
+        <button class="chrome-btn" id="btn-fullscreen" type="button" data-i18n-aria="btnFullscreen" title="Full Screen">⛶</button>
+        <button class="chrome-btn" id="btn-menu" type="button" data-i18n-aria="btnMenu" title="Menu">&#9776;</button>
       </div>
       <div class="clearfix"></div>
+
+      <!-- Thin Loading Progress Strip -->
+      <div class="progress-track is-hidden" id="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
     </header>
 
-    <!-- Main Screen Container -->
-    <main class="app-main">
-      <!-- HOME SCREEN -->
-      <section class="screen" id="screen-home">
-        <div class="hero-stage">
-          <div class="hero-kicker" data-i18n="appSubtitle">Smart TV Web Browser</div>
-          <h1 class="hero-title" data-i18n="homeGreeting">Browse the web from your couch</h1>
-          <p class="hero-sub" data-i18n="homeSubtitle">Enter any website URL or search term using your TV remote.</p>
+    <!-- Floating Restore Pill (visible only when chrome bar is hidden in Full Screen) -->
+    <button class="fs-restore-btn is-hidden" id="fs-restore-btn" type="button" data-i18n-aria="btnShowBar">
+      &#9776; <span data-i18n="btnShowBar">Show Bar</span>
+    </button>
 
-          <form class="home-search-form" id="home-search-form">
-            <div class="address-input-wrap">
-              <input id="home-search-input" class="address-input" type="text" dir="auto" autocomplete="off"
-                data-i18n-placeholder="addressPlaceholder"
-                placeholder="Enter website URL (example.com) or search Google…">
-            </div>
-            <div class="home-search-actions">
-              <button class="button button-primary" id="home-go-btn" type="submit" data-i18n="btnGo">Go</button>
-              <button class="button button-google" id="home-google-btn" type="button" data-i18n="btnGoogle">Google Search</button>
-              <button class="button button-secondary" id="home-kb-btn" type="button" data-i18n="btnKeyboard">Keyboard</button>
-              <button class="button button-secondary" id="home-clear-btn" type="button" data-i18n="btnClear">Clear</button>
-              <button class="button button-secondary" id="home-mode-btn" type="button">Mode: Smart</button>
+    <!-- Subtle Frame-Block Hint Bar (dismissible, only when relevant) -->
+    <div class="hint-strip is-hidden" id="hint-strip">
+      <span class="hint-text" id="hint-text"></span>
+      <div class="hint-actions">
+        <button class="btn btn-primary btn-xs" id="hint-direct-btn" type="button" data-i18n="btnOpenDirect">Open Directly</button>
+        <button class="btn btn-ghost btn-xs" id="hint-dismiss-btn" type="button">&#10005;</button>
+      </div>
+      <div class="clearfix"></div>
+    </div>
+
+    <!-- 100% Full-Screen Web Viewport -->
+    <main class="viewport" id="viewport">
+      <!-- Real Website Frame (hidden on New Tab / Start Screen) -->
+      <iframe id="web-frame" class="web-frame is-hidden" title="Web viewport" src="about:blank"
+        sandbox="allow-forms allow-scripts allow-same-origin"
+        allow="autoplay; fullscreen" allowfullscreen="allowfullscreen"></iframe>
+
+      <!-- Full-Screen Start / New Tab Speed Dial -->
+      <section class="newtab-stage" id="newtab-stage">
+        <div class="newtab-inner">
+          <div class="newtab-brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="34" height="34" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
+                <rect x="1" y="1" width="26" height="26" rx="7" fill="#0ea5e9"/>
+                <path d="M8 7v14M20 7v14M8 14h12" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="newtab-title">HiBrowser</span>
+            <span class="conn-pill is-online" id="conn-pill">
+              <span class="conn-dot"></span>
+              <span id="conn-text" data-i18n="statusOnline">Online</span>
+            </span>
+            <span class="newtab-clock" id="newtab-clock">--:--</span>
+          </div>
+
+          <form class="newtab-search" id="newtab-form">
+            <input id="newtab-input" class="newtab-input" type="text" dir="auto" autocomplete="off"
+              data-i18n-placeholder="addressPlaceholder"
+              placeholder="Enter URL (example.com) or search Google…">
+            <div class="newtab-search-btns">
+              <button class="btn btn-primary" id="newtab-go-btn" type="submit" data-i18n="btnGo">Go</button>
+              <button class="btn btn-google" id="newtab-google-btn" type="button" data-i18n="btnGoogle">Google Search</button>
+              <button class="btn btn-secondary" id="newtab-kb-btn" type="button" data-i18n="btnKeyboard">Keyboard</button>
+              <button class="btn btn-secondary" id="newtab-mode-btn" type="button">Mode: Smart</button>
             </div>
           </form>
-        </div>
 
-        <div class="tv-section">
-          <div class="section-head">
-            <h2 class="section-title" data-i18n="sectionBookmarks">Bookmarks</h2>
-            <div class="section-actions">
-              <button class="button button-secondary button-sm" id="home-add-bm-btn" type="button" data-i18n="btnAddBookmark">+ Add Bookmark</button>
-              <button class="button button-secondary button-sm" type="button" data-nav-view="bookmarks" data-i18n="sectionManage">Manage All</button>
+          <div class="speed-section">
+            <div class="speed-head">
+              <span class="speed-label" data-i18n="sectionBookmarks">Bookmarks</span>
+              <button class="link-btn" id="newtab-add-bm" type="button" data-i18n="btnAddBookmark">+ Add</button>
+              <button class="link-btn" id="newtab-open-bms" type="button" data-i18n="sectionManage">Manage</button>
+              <div class="clearfix"></div>
             </div>
+            <div class="speed-grid" id="speed-bookmarks"></div>
             <div class="clearfix"></div>
           </div>
-          <div class="tile-grid" id="home-bookmarks-list"></div>
-          <div class="clearfix"></div>
-          <p class="empty-note is-hidden" id="home-bookmarks-empty" data-i18n="emptyBookmarks">No bookmarks yet.</p>
-        </div>
 
-        <div class="tv-section">
-          <div class="section-head">
-            <h2 class="section-title" data-i18n="sectionRecent">Recently Visited</h2>
-            <div class="section-actions">
-              <button class="button button-secondary button-sm" type="button" data-nav-view="history" data-i18n="sectionViewAll">View All</button>
+          <div class="speed-section is-hidden" id="speed-recent-section">
+            <div class="speed-head">
+              <span class="speed-label" data-i18n="sectionRecent">Recent</span>
+              <button class="link-btn" id="newtab-open-history" type="button" data-i18n="sectionViewAll">View All</button>
+              <div class="clearfix"></div>
             </div>
+            <div class="recent-strip" id="speed-recent"></div>
             <div class="clearfix"></div>
           </div>
-          <div class="recent-grid" id="home-recent-list"></div>
-          <div class="clearfix"></div>
-          <p class="empty-note is-hidden" id="home-recent-empty" data-i18n="emptyHistory">No browsing history yet.</p>
         </div>
       </section>
 
-      <!-- BROWSER SCREEN -->
-      <section class="screen is-hidden" id="screen-browser">
-        <div class="tabs-bar">
-          <div class="tabs-list" id="browser-tabs-list"></div>
-          <button class="tab-add-btn" id="browser-new-tab" type="button" data-i18n="btnNewTab">+ Tab</button>
-          <div class="clearfix"></div>
-        </div>
-
-        <form class="browser-toolbar" id="browser-form">
-          <div class="tb-nav-group">
-            <button class="tb-icon-btn" id="browser-back" type="button" data-i18n-aria="btnBack" title="Back">&#8592;</button>
-            <button class="tb-icon-btn" id="browser-forward" type="button" data-i18n-aria="btnForward" title="Forward">&#8594;</button>
-            <button class="tb-icon-btn" id="browser-reload" type="button" data-i18n-aria="btnReload" title="Reload">&#8635;</button>
-            <button class="tb-icon-btn" id="browser-stop" type="button" data-i18n-aria="btnStop" title="Stop">&#9632;</button>
-            <button class="tb-icon-btn" id="browser-home-shortcut" type="button" data-nav-view="home" data-i18n-aria="btnHome" title="Home">&#8962;</button>
+      <!-- Full-Screen Status / Error / Timeout / Offline Overlay -->
+      <section class="status-overlay is-hidden" id="status-overlay">
+        <div class="status-card">
+          <span class="status-badge badge-info" id="overlay-badge">INFO</span>
+          <h2 class="status-title" id="overlay-title"></h2>
+          <p class="status-body" id="overlay-body"></p>
+          <p class="status-url is-hidden" id="overlay-url" dir="ltr"></p>
+          <div class="status-actions">
+            <button class="btn btn-primary is-hidden" id="overlay-direct-btn" type="button" data-i18n="btnOpenDirect">Open Directly</button>
+            <button class="btn btn-secondary is-hidden" id="overlay-retry-btn" type="button" data-i18n="btnRetry">Retry</button>
+            <button class="btn btn-secondary" id="overlay-home-btn" type="button" data-i18n="btnHome">Home</button>
           </div>
-
-          <div class="tb-url-group">
-            <input id="browser-url" class="tb-url-input" type="text" dir="ltr" autocomplete="off"
-              data-i18n-placeholder="addressPlaceholder"
-              placeholder="Enter website URL (example.com) or search Google…">
-          </div>
-
-          <div class="tb-action-group">
-            <button class="button button-primary button-sm" id="browser-go-btn" type="submit" data-i18n="btnGo">Go</button>
-            <button class="tb-icon-btn" id="browser-clear-url" type="button" data-i18n-aria="btnClear" title="Clear">&#10005;</button>
-            <button class="tb-icon-btn" id="browser-kb-btn" type="button" data-i18n-aria="btnKeyboard" title="Keyboard">⌨</button>
-            <button class="button button-secondary button-sm" id="browser-direct-btn" type="button" data-i18n="btnOpenDirect">Open Directly</button>
-            <button class="button button-secondary button-sm" id="browser-mode-btn" type="button">Mode: Smart</button>
-            <button class="tb-icon-btn" id="browser-bookmark-btn" type="button" data-i18n-aria="btnBookmark" title="Bookmark">☆</button>
-            <button class="tb-icon-btn" id="browser-fullscreen-btn" type="button" data-i18n-aria="btnFullscreen" title="Fullscreen">⛶</button>
-          </div>
-          <div class="clearfix"></div>
-        </form>
-
-        <div class="browser-meta-strip">
-          <span class="browser-page-title" id="browser-page-title">New Tab</span>
-          <span class="browser-status-text" id="browser-status" role="status" aria-live="polite">Enter a URL or search query to start browsing.</span>
-          <div class="clearfix"></div>
-        </div>
-
-        <div class="progress-wrap is-hidden" id="browser-progress-wrap">
-          <div class="progress-bar" id="browser-progress-bar"></div>
-        </div>
-
-        <div class="hint-banner is-hidden" id="browser-hint-banner">
-          <span class="hint-banner-text" id="browser-hint-text"></span>
-          <button class="button button-primary button-sm" id="browser-hint-direct" type="button" data-i18n="btnOpenDirect">Open Directly</button>
-          <div class="clearfix"></div>
-        </div>
-
-        <div class="browser-viewport">
-          <iframe id="browser-frame" title="Web viewport" src="about:blank"
-            sandbox="allow-forms allow-scripts allow-same-origin"
-            allow="autoplay; fullscreen" allowfullscreen="allowfullscreen"></iframe>
-
-          <div class="browser-overlay" id="browser-overlay">
-            <div class="overlay-card">
-              <span class="overlay-badge badge-info" id="browser-overlay-badge">INFO</span>
-              <h2 class="overlay-title" id="browser-overlay-title" data-i18n="browserNoticeTitle">About Website Rendering on VIDAA OS</h2>
-              <p class="overlay-body" id="browser-overlay-body" data-i18n="browserNoticeBody">This app runs inside your TV's built-in WebKit engine. Use Direct mode for Google/YouTube or Frame mode to keep the toolbar visible.</p>
-              <p class="overlay-url is-hidden" id="browser-overlay-url" dir="ltr"></p>
-              <div class="overlay-actions">
-                <button class="button button-primary is-hidden" id="browser-overlay-direct" type="button" data-i18n="btnOpenDirect">Open Directly</button>
-                <button class="button button-secondary is-hidden" id="browser-overlay-retry" type="button" data-i18n="btnRetry">Retry</button>
-                <button class="button button-secondary" type="button" data-nav-view="home" data-i18n="btnHome">Home</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- BOOKMARKS SCREEN -->
-      <section class="screen is-hidden" id="screen-bookmarks">
-        <div class="screen-head">
-          <h1 class="page-title" data-i18n="navBookmarks">Bookmarks</h1>
-          <div class="screen-head-actions">
-            <input class="filter-input" id="bookmarks-filter" type="text" dir="auto"
-              data-i18n-placeholder="filterPlaceholder" placeholder="Filter by title or URL…">
-            <button class="button button-primary" id="bm-add-btn" type="button" data-i18n="btnAddBookmark">+ Add Bookmark</button>
-          </div>
-          <div class="clearfix"></div>
-        </div>
-        <div class="manage-list" id="bookmarks-list"></div>
-        <p class="empty-note is-hidden" id="bookmarks-empty" data-i18n="emptyBookmarks">No bookmarks yet.</p>
-      </section>
-
-      <!-- HISTORY SCREEN -->
-      <section class="screen is-hidden" id="screen-history">
-        <div class="screen-head">
-          <h1 class="page-title" data-i18n="navHistory">History</h1>
-          <div class="screen-head-actions">
-            <input class="filter-input" id="history-filter" type="text" dir="auto"
-              data-i18n-placeholder="filterPlaceholder" placeholder="Filter by title or URL…">
-            <button class="button button-danger" id="history-clear-btn" type="button" data-i18n="btnClearHistory">Clear History</button>
-          </div>
-          <div class="clearfix"></div>
-        </div>
-        <div class="manage-list" id="history-list"></div>
-        <p class="empty-note is-hidden" id="history-empty" data-i18n="emptyHistory">No browsing history yet.</p>
-      </section>
-
-      <!-- MEDIA SCREEN -->
-      <section class="screen is-hidden" id="screen-media">
-        <div class="screen-head">
-          <h1 class="page-title" data-i18n="mediaTitle">HTML5 Video &amp; Audio</h1>
-          <p class="page-sub" data-i18n="mediaSubtitle">Test native TV media codecs using canPlayType() or play direct MP4/WebM/audio streams.</p>
-        </div>
-
-        <div class="two-col">
-          <div class="col-main">
-            <div class="panel-card">
-              <h2 class="panel-title" id="media-now-playing">HTML5 Media Player</h2>
-              <form class="media-form" id="media-form">
-                <input id="media-url-input" class="address-input" type="text" dir="ltr"
-                  data-i18n-placeholder="mediaUrlPlaceholder" placeholder="https://example.com/video.mp4">
-                <button class="button button-primary" type="submit" data-i18n="mediaBtnLoad">Load Stream</button>
-                <button class="button button-secondary" id="media-kb-btn" type="button" data-i18n="btnKeyboard">Keyboard</button>
-              </form>
-              <video id="media-player" class="media-video" controls="controls" preload="none"></video>
-              <p class="status-text" id="media-status" data-i18n="mediaStatusReady">Enter a direct media URL to test playback.</p>
-              <div class="media-controls">
-                <button class="button button-secondary button-sm" id="media-seek-back" type="button">−10s</button>
-                <button class="button button-primary button-sm" id="media-play-pause" type="button" data-i18n="btnPlayPause">Play / Pause</button>
-                <button class="button button-secondary button-sm" id="media-seek-fwd" type="button">+10s</button>
-                <button class="button button-secondary button-sm" id="media-vol-down" type="button" data-i18n="btnVolDown">Vol −</button>
-                <button class="button button-secondary button-sm" id="media-vol-up" type="button" data-i18n="btnVolUp">Vol +</button>
-                <button class="button button-secondary button-sm" id="media-mute" type="button" data-i18n="btnMute">Mute</button>
-                <button class="button button-secondary button-sm" id="media-fullscreen" type="button" data-i18n="btnFullscreen">Fullscreen</button>
-              </div>
-              <div class="media-progress-row">
-                <progress id="media-progress" max="1" value="0"></progress>
-                <span id="media-time">0:00 / --:--</span>
-              </div>
-            </div>
-
-            <div class="panel-card">
-              <button class="button button-secondary" id="media-playlist-toggle" type="button" data-i18n="mediaPlaylistToggle">Show / Hide Playlist Tools</button>
-              <div class="is-hidden" id="media-playlist-section">
-                <h3 class="panel-subtitle" data-i18n="mediaPlaylistTitle">Optional Playlist Loader (M3U / JSON / XML)</h3>
-                <form class="media-form" id="media-playlist-form">
-                  <input id="media-playlist-url" class="address-input" type="text" dir="ltr" placeholder="https://example.com/list.m3u">
-                  <button class="button button-secondary" type="submit" data-i18n="btnGo">Go</button>
-                </form>
-                <p class="status-text" id="media-playlist-status"></p>
-                <div class="playlist-list" id="media-playlist-items"></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-side">
-            <div class="panel-card">
-              <h2 class="panel-title" data-i18n="mediaCodecsTitle">Detected Media Capabilities</h2>
-              <div id="media-codec-matrix"></div>
-            </div>
-          </div>
-          <div class="clearfix"></div>
-        </div>
-      </section>
-
-      <!-- DIAGNOSTICS SCREEN -->
-      <section class="screen is-hidden" id="screen-diagnostics">
-        <div class="screen-head">
-          <h1 class="page-title" data-i18n="diagTitle">Diagnostics &amp; Compatibility</h1>
-          <p class="page-sub" data-i18n="diagSubtitle">Live hardware, engine, ES5/JS, CSS, media, and remote-control capability checks.</p>
-          <div class="diag-toolbar">
-            <button class="button button-primary" id="diag-retest-btn" type="button" data-i18n="diagRetestBtn">Re-run Tests</button>
-            <button class="button button-secondary" id="diag-hud-btn" type="button" data-i18n="diagHudToggle">Show Key HUD</button>
-            <button class="button button-secondary" id="diag-clear-log-btn" type="button" data-i18n="diagClearLogBtn">Clear Key Log</button>
-            <button class="button button-secondary" id="diag-export-btn" type="button" data-i18n="diagExportBtn">Generate Report</button>
-          </div>
-        </div>
-
-        <textarea id="diag-report-output" class="report-output is-hidden" dir="ltr" readonly="readonly" aria-label="Diagnostic JSON report"></textarea>
-
-        <div class="two-col">
-          <div class="col-half">
-            <div class="panel-card">
-              <h2 class="panel-title" data-i18n="diagEnvTitle">Device &amp; Browser Environment</h2>
-              <div id="diag-env-list"></div>
-            </div>
-            <div class="panel-card">
-              <h2 class="panel-title" data-i18n="diagTvApiTitle">Smart TV / Native APIs</h2>
-              <div id="diag-tv-list"></div>
-            </div>
-            <div class="panel-card">
-              <h2 class="panel-title" data-i18n="diagCssTitle">CSS Feature Detection</h2>
-              <div id="diag-css-list"></div>
-            </div>
-          </div>
-
-          <div class="col-half">
-            <div class="panel-card">
-              <h2 class="panel-title" data-i18n="diagJsTitle">JavaScript API Detection</h2>
-              <div id="diag-js-list"></div>
-            </div>
-            <div class="panel-card">
-              <h2 class="panel-title" data-i18n="diagMediaTitle">Media &amp; Fullscreen Support</h2>
-              <div id="diag-media-list"></div>
-            </div>
-          </div>
-          <div class="clearfix"></div>
-        </div>
-
-        <div class="panel-card">
-          <h2 class="panel-title" data-i18n="diagRemoteTitle">Live Remote-Control Event Monitor</h2>
-          <div id="diag-remote-log"></div>
-        </div>
-
-        <div class="panel-card">
-          <h2 class="panel-title" data-i18n="diagChecklistTitle">Real-Device 20-Test Verification Checklist</h2>
-          <div id="diag-checklist"></div>
-        </div>
-      </section>
-
-      <!-- SETTINGS SCREEN -->
-      <section class="screen is-hidden" id="screen-settings">
-        <div class="screen-head">
-          <h1 class="page-title" data-i18n="settingsTitle">Settings</h1>
-        </div>
-
-        <div class="two-col">
-          <div class="col-half">
-            <div class="panel-card">
-              <h2 class="panel-title" data-i18n="settingsGeneral">Language &amp; Startup</h2>
-              <label class="field-label" for="set-language" data-i18n="labelLanguage">Interface Language</label>
-              <select class="field-select" id="set-language">
-                <option value="auto">Auto (Detect TV Language)</option>
-                <option value="ar">العربية (RTL)</option>
-                <option value="en">English (LTR)</option>
-              </select>
-
-              <label class="field-label" for="set-startup" data-i18n="labelStartup">Startup Screen</label>
-              <select class="field-select" id="set-startup">
-                <option value="home">Home</option>
-                <option value="browser">Browser</option>
-              </select>
-            </div>
-
-            <div class="panel-card">
-              <h2 class="panel-title" data-i18n="settingsNav">Navigation &amp; Search</h2>
-              <label class="field-label" for="set-nav-mode" data-i18n="labelNavMode">Default Navigation Mode</label>
-              <select class="field-select" id="set-nav-mode">
-                <option value="smart">Smart (Direct for Search &amp; blocked sites)</option>
-                <option value="direct">Always Direct (VIDAA Full Engine)</option>
-                <option value="frame">Always Frame (Embedded Preview)</option>
-              </select>
-
-              <label class="field-label" for="set-search-engine" data-i18n="labelSearchEngine">Search Engine</label>
-              <select class="field-select" id="set-search-engine">
-                <option value="google">Google</option>
-                <option value="duckduckgo">DuckDuckGo</option>
-                <option value="bing">Bing</option>
-              </select>
-
-              <label class="field-label" for="set-frame-banner" data-i18n="labelFrameBanner">Show Frame-Block Hints</label>
-              <select class="field-select" id="set-frame-banner">
-                <option value="on">On</option>
-                <option value="off">Off</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="col-half">
-            <div class="panel-card">
-              <h2 class="panel-title" data-i18n="settingsUi">Keyboard &amp; Performance</h2>
-              <label class="field-label" for="set-kb-mode" data-i18n="labelKeyboardMode">On-Screen Keyboard</label>
-              <select class="field-select" id="set-kb-mode">
-                <option value="button">Keyboard button only</option>
-                <option value="auto">Open on input click / OK</option>
-              </select>
-
-              <label class="field-label" for="set-perf-mode" data-i18n="labelPerfMode">Performance Mode</label>
-              <select class="field-select" id="set-perf-mode">
-                <option value="standard">Standard</option>
-                <option value="ultra">Ultra-Light (No animations)</option>
-              </select>
-
-              <label class="field-label" for="set-remote-hud" data-i18n="labelRemoteHud">Corner Remote Key HUD</label>
-              <select class="field-select" id="set-remote-hud">
-                <option value="off">Off</option>
-                <option value="on">On</option>
-              </select>
-            </div>
-
-            <div class="panel-card">
-              <h2 class="panel-title" data-i18n="settingsData">Storage &amp; Data Management</h2>
-              <div class="settings-actions">
-                <button class="button button-secondary" id="settings-export-btn" type="button" data-i18n="btnExport">Export JSON</button>
-                <button class="button button-secondary" id="settings-import-btn" type="button" data-i18n="btnImport">Import JSON</button>
-                <input class="visually-hidden" id="settings-import-file" type="file" accept=".json,application/json">
-                <button class="button button-danger" id="settings-reset-btn" type="button" data-i18n="btnReset">Reset All Data</button>
-              </div>
-              <textarea id="settings-export-output" class="report-output is-hidden" dir="ltr" readonly="readonly" aria-label="Exported backup JSON"></textarea>
-            </div>
-          </div>
-          <div class="clearfix"></div>
         </div>
       </section>
     </main>
 
-    <!-- Bottom Status Footer -->
-    <footer class="app-footer">
-      <span id="app-status" role="status" aria-live="polite">Initializing…</span>
-      <span class="footer-hint" data-i18n="remoteHint">Arrows: Move · OK: Select · Back: Return · Menu: Quick Menu</span>
-      <div class="clearfix"></div>
-    </footer>
+    <!-- Subtle Transient Toast Notification -->
+    <div class="toast is-hidden" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- Optional Live Remote Key HUD -->
+    <div class="remote-hud is-hidden" id="remote-hud" dir="ltr">Remote Ready</div>
   </div>
 
-  <!-- Live Remote Key HUD (Optional) -->
-  <div class="remote-hud is-hidden" id="remote-hud" dir="ltr">Remote Ready</div>
+  <!-- MODAL: Quick Menu Drawer -->
+  <div class="modal-backdrop is-hidden" id="modal-menu">
+    <div class="modal-card modal-md">
+      <div class="modal-head">
+        <h2 data-i18n="modalQuickMenu">Menu</h2>
+        <button class="btn btn-secondary btn-sm" id="menu-close-btn" type="button" data-i18n="btnClose">Close</button>
+        <div class="clearfix"></div>
+      </div>
+      <div class="menu-grid">
+        <button class="btn btn-secondary menu-tile" id="menu-newtab" type="button" data-i18n="btnNewTab">+ New Tab</button>
+        <button class="btn btn-secondary menu-tile" id="menu-tabs" type="button" data-i18n="navTabs">Tabs</button>
+        <button class="btn btn-secondary menu-tile" id="menu-bookmarks" type="button" data-i18n="navBookmarks">Bookmarks</button>
+        <button class="btn btn-secondary menu-tile" id="menu-history" type="button" data-i18n="navHistory">History</button>
+        <button class="btn btn-secondary menu-tile" id="menu-fullscreen" type="button" data-i18n="btnHideBar">Hide Bar</button>
+        <button class="btn btn-secondary menu-tile" id="menu-direct" type="button" data-i18n="btnOpenDirect">Open Directly</button>
+        <button class="btn btn-secondary menu-tile" id="menu-mode" type="button">Mode: Smart</button>
+        <button class="btn btn-secondary menu-tile" id="menu-settings" type="button" data-i18n="navSettings">Settings &amp; Info</button>
+        <button class="btn btn-primary menu-tile" id="menu-lang" type="button" data-i18n="langToggle">عربي</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Tabs Manager -->
+  <div class="modal-backdrop is-hidden" id="modal-tabs">
+    <div class="modal-card modal-md">
+      <div class="modal-head">
+        <h2 data-i18n="navTabs">Tabs</h2>
+        <div class="modal-head-actions">
+          <button class="btn btn-primary btn-sm" id="tabs-add-btn" type="button" data-i18n="btnNewTab">+ New Tab</button>
+          <button class="btn btn-secondary btn-sm" id="tabs-close-btn" type="button" data-i18n="btnClose">Close</button>
+        </div>
+        <div class="clearfix"></div>
+      </div>
+      <div class="modal-list" id="tabs-list"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Bookmarks Manager -->
+  <div class="modal-backdrop is-hidden" id="modal-bookmarks">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h2 data-i18n="navBookmarks">Bookmarks</h2>
+        <div class="modal-head-actions">
+          <button class="btn btn-primary btn-sm" id="bms-add-btn" type="button" data-i18n="btnAddBookmark">+ Add Bookmark</button>
+          <button class="btn btn-secondary btn-sm" id="bms-close-btn" type="button" data-i18n="btnClose">Close</button>
+        </div>
+        <div class="clearfix"></div>
+      </div>
+      <input class="modal-filter" id="bms-filter" type="text" dir="auto"
+        data-i18n-placeholder="filterPlaceholder" placeholder="Filter by title or URL…">
+      <div class="modal-list" id="bms-list"></div>
+      <p class="empty-note is-hidden" id="bms-empty" data-i18n="emptyBookmarks">No bookmarks yet.</p>
+    </div>
+  </div>
+
+  <!-- MODAL: History Manager -->
+  <div class="modal-backdrop is-hidden" id="modal-history">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h2 data-i18n="navHistory">History</h2>
+        <div class="modal-head-actions">
+          <button class="btn btn-danger btn-sm" id="hist-clear-btn" type="button" data-i18n="btnClearHistory">Clear History</button>
+          <button class="btn btn-secondary btn-sm" id="hist-close-btn" type="button" data-i18n="btnClose">Close</button>
+        </div>
+        <div class="clearfix"></div>
+      </div>
+      <input class="modal-filter" id="hist-filter" type="text" dir="auto"
+        data-i18n-placeholder="filterPlaceholder" placeholder="Filter by title or URL…">
+      <div class="modal-list" id="hist-list"></div>
+      <p class="empty-note is-hidden" id="hist-empty" data-i18n="emptyHistory">No browsing history yet.</p>
+    </div>
+  </div>
+
+  <!-- MODAL: Settings & Compact Compatibility Diagnostics -->
+  <div class="modal-backdrop is-hidden" id="modal-settings">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h2 data-i18n="navSettings">Settings &amp; Info</h2>
+        <button class="btn btn-secondary btn-sm" id="set-close-btn" type="button" data-i18n="btnClose">Close</button>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="settings-grid">
+        <div class="settings-col">
+          <label class="field-label" for="set-language" data-i18n="labelLanguage">Language</label>
+          <select class="field-select" id="set-language">
+            <option value="auto">Auto (TV Language)</option>
+            <option value="ar">العربية (RTL)</option>
+            <option value="en">English (LTR)</option>
+          </select>
+
+          <label class="field-label" for="set-nav-mode" data-i18n="labelNavMode">Navigation Mode</label>
+          <select class="field-select" id="set-nav-mode">
+            <option value="smart">Smart (Direct for Search &amp; blocked sites)</option>
+            <option value="direct">Always Direct (Full VIDAA Engine)</option>
+            <option value="frame">Always Frame (Keep Top Bar)</option>
+          </select>
+
+          <label class="field-label" for="set-search-engine" data-i18n="labelSearchEngine">Search Engine</label>
+          <select class="field-select" id="set-search-engine">
+            <option value="google">Google</option>
+            <option value="duckduckgo">DuckDuckGo</option>
+            <option value="bing">Bing</option>
+          </select>
+        </div>
+
+        <div class="settings-col">
+          <label class="field-label" for="set-kb-mode" data-i18n="labelKeyboardMode">On-Screen Keyboard</label>
+          <select class="field-select" id="set-kb-mode">
+            <option value="button">Keyboard button only</option>
+            <option value="auto">Open on input click / OK</option>
+          </select>
+
+          <label class="field-label" for="set-perf-mode" data-i18n="labelPerfMode">Performance</label>
+          <select class="field-select" id="set-perf-mode">
+            <option value="standard">Standard</option>
+            <option value="ultra">Ultra-Light (No transitions)</option>
+          </select>
+
+          <label class="field-label" for="set-remote-hud" data-i18n="labelRemoteHud">Remote Key HUD</label>
+          <select class="field-select" id="set-remote-hud">
+            <option value="off">Off</option>
+            <option value="on">On (Show key codes)</option>
+          </select>
+        </div>
+        <div class="clearfix"></div>
+      </div>
+
+      <div class="data-bar">
+        <button class="btn btn-secondary btn-sm" id="set-export-btn" type="button" data-i18n="btnExport">Export JSON</button>
+        <button class="btn btn-secondary btn-sm" id="set-import-btn" type="button" data-i18n="btnImport">Import JSON</button>
+        <input class="visually-hidden" id="set-import-file" type="file" accept=".json,application/json">
+        <button class="btn btn-danger btn-sm" id="set-reset-btn" type="button" data-i18n="btnReset">Reset Data</button>
+      </div>
+      <textarea id="set-export-out" class="report-out is-hidden" dir="ltr" readonly="readonly"></textarea>
+
+      <div class="diag-box">
+        <div class="diag-box-head">
+          <strong data-i18n="diagTitle">Device Compatibility &amp; Remote Monitor</strong>
+          <button class="btn btn-secondary btn-xs" id="diag-refresh-btn" type="button" data-i18n="diagRetestBtn">Refresh</button>
+          <div class="clearfix"></div>
+        </div>
+        <div class="diag-list" id="diag-summary"></div>
+        <div class="diag-list" id="diag-remote-log"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL: On-Screen TV Keyboard -->
   <div class="modal-backdrop is-hidden" id="modal-keyboard">
-    <div class="modal-card modal-keyboard-card">
+    <div class="modal-card modal-xl">
       <div class="modal-head">
-        <h2 id="kb-modal-title" data-i18n="kbTitle">TV On-Screen Keyboard</h2>
-        <button class="button button-secondary button-sm" id="kb-close-btn" type="button" data-i18n="btnClose">Close</button>
+        <h2 id="kb-modal-title" data-i18n="kbTitle">TV Keyboard</h2>
+        <button class="btn btn-secondary btn-sm" id="kb-close-btn" type="button" data-i18n="btnClose">Close</button>
         <div class="clearfix"></div>
       </div>
       <input id="kb-preview-input" class="kb-preview" type="text" dir="ltr" autocomplete="off">
@@ -426,73 +303,48 @@
   </div>
 
   <!-- MODAL: Add / Edit Bookmark -->
-  <div class="modal-backdrop is-hidden" id="modal-bookmark">
-    <div class="modal-card">
-      <h2 id="bm-modal-title" data-i18n="modalAddBookmark">Add Bookmark</h2>
-      <form id="bm-form">
-        <label class="field-label" for="bm-input-title" data-i18n="labelTitle">Title</label>
-        <div class="field-inline">
-          <input class="field-input" id="bm-input-title" type="text" dir="auto" maxlength="80">
-          <button class="button button-secondary button-sm" id="bm-kb-title" type="button">⌨</button>
+  <div class="modal-backdrop is-hidden" id="modal-bookmark-edit">
+    <div class="modal-card modal-sm">
+      <h2 id="bm-edit-title" data-i18n="modalAddBookmark">Add Bookmark</h2>
+      <form id="bm-edit-form">
+        <label class="field-label" for="bm-edit-name" data-i18n="labelTitle">Title</label>
+        <div class="inline-field">
+          <input class="field-input" id="bm-edit-name" type="text" dir="auto" maxlength="80">
+          <button class="btn btn-secondary btn-sm" id="bm-kb-name" type="button">⌨</button>
         </div>
-        <label class="field-label" for="bm-input-url" data-i18n="labelUrl">URL</label>
-        <div class="field-inline">
-          <input class="field-input" id="bm-input-url" type="text" dir="ltr">
-          <button class="button button-secondary button-sm" id="bm-kb-url" type="button">⌨</button>
+        <label class="field-label" for="bm-edit-url" data-i18n="labelUrl">URL</label>
+        <div class="inline-field">
+          <input class="field-input" id="bm-edit-url" type="text" dir="ltr">
+          <button class="btn btn-secondary btn-sm" id="bm-kb-url" type="button">⌨</button>
         </div>
-        <p class="error-text" id="bm-modal-error"></p>
+        <p class="error-text" id="bm-edit-error"></p>
         <div class="modal-actions">
-          <button class="button button-primary" id="bm-save-btn" type="submit" data-i18n="btnSave">Save</button>
-          <button class="button button-secondary" id="bm-cancel-btn" type="button" data-i18n="btnCancel">Cancel</button>
+          <button class="btn btn-primary" type="submit" data-i18n="btnSave">Save</button>
+          <button class="btn btn-secondary" id="bm-edit-cancel" type="button" data-i18n="btnCancel">Cancel</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: Confirm Dialog -->
+  <!-- MODAL: Confirm -->
   <div class="modal-backdrop is-hidden" id="modal-confirm">
-    <div class="modal-card">
-      <h2 id="confirm-modal-title">Confirm</h2>
-      <p id="confirm-modal-body" class="modal-body"></p>
+    <div class="modal-card modal-sm">
+      <h2 id="confirm-title">Confirm</h2>
+      <p id="confirm-body" class="confirm-body"></p>
       <div class="modal-actions">
-        <button class="button button-danger" id="confirm-ok-btn" type="button" data-i18n="btnConfirm">Confirm</button>
-        <button class="button button-secondary" id="confirm-cancel-btn" type="button" data-i18n="btnCancel">Cancel</button>
+        <button class="btn btn-danger" id="confirm-ok-btn" type="button" data-i18n="btnConfirm">Confirm</button>
+        <button class="btn btn-secondary" id="confirm-cancel-btn" type="button" data-i18n="btnCancel">Cancel</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: Quick TV Menu -->
-  <div class="modal-backdrop is-hidden" id="modal-menu">
-    <div class="modal-card modal-menu-card">
-      <div class="modal-head">
-        <h2 data-i18n="modalQuickMenu">Quick Menu</h2>
-        <button class="button button-secondary button-sm" id="menu-close-btn" type="button" data-i18n="btnClose">Close</button>
-        <div class="clearfix"></div>
-      </div>
-      <div class="menu-grid">
-        <button class="button button-secondary menu-btn" type="button" data-nav-view="home" data-i18n="navHome">Home</button>
-        <button class="button button-secondary menu-btn" type="button" data-nav-view="browser" data-i18n="navBrowser">Browser</button>
-        <button class="button button-secondary menu-btn" type="button" data-nav-view="bookmarks" data-i18n="navBookmarks">Bookmarks</button>
-        <button class="button button-secondary menu-btn" type="button" data-nav-view="history" data-i18n="navHistory">History</button>
-        <button class="button button-secondary menu-btn" type="button" data-nav-view="media" data-i18n="navMedia">Media</button>
-        <button class="button button-secondary menu-btn" type="button" data-nav-view="diagnostics" data-i18n="navDiagnostics">Diagnostics</button>
-        <button class="button button-secondary menu-btn" type="button" data-nav-view="settings" data-i18n="navSettings">Settings</button>
-        <button class="button button-secondary menu-btn" id="menu-mode-btn" type="button" data-i18n="modeLabel">Switch Mode</button>
-        <button class="button button-primary menu-btn" id="menu-lang-btn" type="button" data-i18n="langToggle">عربي</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Strict ES5 Modules (Zero external dependencies) -->
+  <!-- Strict ES5 Modules (zero frameworks, zero external dependencies) -->
   <script src="src/utils.js"></script>
   <script src="src/storage.js"></script>
-  <script src="src/playlist-parser.js"></script>
   <script src="src/i18n.js"></script>
   <script src="src/remote.js"></script>
   <script src="src/keyboard.js"></script>
   <script src="src/browser.js"></script>
-  <script src="src/media.js"></script>
-  <script src="src/diagnostics.js"></script>
   <script src="src/app.js"></script>
 </body>
 </html>

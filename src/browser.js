@@ -15,6 +15,7 @@
   var progressTimer = null;
   var progressValue = 0;
   var callbacks = {};
+  var chromeHidden = false;
 
   function getActiveTab() {
     var i;
@@ -33,7 +34,7 @@
       title: title || i18n.t("tabNewTitle"),
       history: url ? [url] : [],
       historyIndex: url ? 0 : -1,
-      status: "idle", // idle | loading | loaded | stopped | error
+      status: "idle",
       mode: "frame"
     };
   }
@@ -76,32 +77,33 @@
     if (!getActiveTab()) {
       activeTabId = tabs[0].id;
     }
-    renderTabs();
+    showActiveSurface();
     syncToolbar();
-    var initialTab = getActiveTab();
-    var initialFrame = utils.byId("browser-frame");
-    if (initialTab && !initialTab.url) {
-      if (initialFrame) {
-        initialFrame.src = "about:blank";
-      }
-      showOverlay("INFO", i18n.t("browserNoticeTitle"), i18n.t("browserNoticeBody"), "", false, false);
-    }
   }
 
   function exportTabs() {
     var out = [];
     var i;
     for (i = 0; i < tabs.length && i < MAX_TABS; i += 1) {
+      var trimmedHist = tabs[i].history.slice(-20);
       out.push({
         id: tabs[i].id,
         url: tabs[i].url,
         title: tabs[i].title,
-        history: tabs[i].history.slice(-20),
-        historyIndex: Math.min(tabs[i].historyIndex, Math.max(0, tabs[i].history.slice(-20).length - 1)),
+        history: trimmedHist,
+        historyIndex: Math.min(tabs[i].historyIndex, Math.max(0, trimmedHist.length - 1)),
         mode: tabs[i].mode
       });
     }
     return { tabs: out, activeTabId: activeTabId };
+  }
+
+  function getTabs() {
+    return tabs.slice(0);
+  }
+
+  function getActiveTabId() {
+    return activeTabId;
   }
 
   function notifyPersist() {
@@ -112,13 +114,8 @@
 
   function getEffectiveMode(requestedMode, parsed) {
     var pref = requestedMode || (callbacks.getNavMode ? callbacks.getNavMode() : "smart");
-    if (pref === "direct") {
-      return "direct";
-    }
-    if (pref === "frame") {
-      return "frame";
-    }
-    // Smart mode: use Direct engine for searches and known X-Frame-Options sites
+    if (pref === "direct") { return "direct"; }
+    if (pref === "frame") { return "frame"; }
     if (parsed && (parsed.type === "search" || parsed.likelyBlocked)) {
       return "direct";
     }
@@ -137,261 +134,148 @@
   }
 
   function setProgress(pct, visible) {
-    var bar = utils.byId("browser-progress-bar");
-    var wrap = utils.byId("browser-progress-wrap");
-    if (!bar || !wrap) {
+    var track = utils.byId("progress-track");
+    var fill = utils.byId("progress-fill");
+    if (!track || !fill) {
       return;
     }
     progressValue = Math.max(0, Math.min(100, pct));
-    bar.style.width = progressValue + "%";
-    utils.toggleClass(wrap, "is-hidden", !visible);
+    fill.style.width = progressValue + "%";
+    utils.toggleClass(track, "is-hidden", !visible);
   }
 
-  function startProgressAnimation() {
+  function startProgress() {
     clearTimers();
-    progressValue = 12;
+    progressValue = 14;
     setProgress(progressValue, true);
     progressTimer = window.setInterval(function () {
-      if (progressValue < 85) {
-        progressValue += Math.max(1, (85 - progressValue) * 0.14);
+      if (progressValue < 86) {
+        progressValue += Math.max(1, (86 - progressValue) * 0.14);
         setProgress(progressValue, true);
       }
     }, PROGRESS_TICK_MS);
   }
 
-  function showOverlay(kind, title, body, targetUrl, showDirectBtn, showRetryBtn) {
-    var overlay = utils.byId("browser-overlay");
-    var frame = utils.byId("browser-frame");
-    var badge = utils.byId("browser-overlay-badge");
-    var titleEl = utils.byId("browser-overlay-title");
-    var bodyEl = utils.byId("browser-overlay-body");
-    var urlEl = utils.byId("browser-overlay-url");
-    var directBtn = utils.byId("browser-overlay-direct");
-    var retryBtn = utils.byId("browser-overlay-retry");
-    if (!overlay) {
-      return;
-    }
-    utils.setText(badge, kind || "INFO");
-    badge.className = "overlay-badge badge-" + String(kind || "info").toLowerCase();
-    utils.setText(titleEl, title || "");
-    utils.setText(bodyEl, body || "");
-    utils.setText(urlEl, targetUrl || "");
-    utils.toggleClass(urlEl, "is-hidden", !targetUrl);
-    utils.toggleClass(directBtn, "is-hidden", !showDirectBtn);
-    utils.toggleClass(retryBtn, "is-hidden", !showRetryBtn);
-    if (directBtn) {
-      directBtn.setAttribute("data-url", targetUrl || "");
-    }
-    if (retryBtn) {
-      retryBtn.setAttribute("data-url", targetUrl || "");
-    }
-    utils.removeClass(overlay, "is-hidden");
-    if (frame) {
-      utils.addClass(frame, "is-hidden");
-    }
-  }
-
-  function hideOverlay() {
-    var overlay = utils.byId("browser-overlay");
-    var frame = utils.byId("browser-frame");
-    if (overlay) {
-      utils.addClass(overlay, "is-hidden");
-    }
-    if (frame) {
-      utils.removeClass(frame, "is-hidden");
-    }
-  }
-
-  function setBanner(visible, text, targetUrl) {
-    var banner = utils.byId("browser-hint-banner");
-    var msg = utils.byId("browser-hint-text");
-    var btn = utils.byId("browser-hint-direct");
-    if (!banner) {
+  function setHint(visible, text, targetUrl) {
+    var strip = utils.byId("hint-strip");
+    if (!strip) {
       return;
     }
     if (!visible) {
-      utils.addClass(banner, "is-hidden");
+      utils.addClass(strip, "is-hidden");
       return;
     }
-    utils.setText(msg, text || "");
+    utils.setText(utils.byId("hint-text"), text || "");
+    var btn = utils.byId("hint-direct-btn");
     if (btn) {
       btn.setAttribute("data-url", targetUrl || "");
     }
-    utils.removeClass(banner, "is-hidden");
+    utils.removeClass(strip, "is-hidden");
   }
 
-  function setBrowserStatus(text) {
-    utils.setText(utils.byId("browser-status"), text || "");
+  function showNewTab() {
+    var frame = utils.byId("web-frame");
+    var newtab = utils.byId("newtab-stage");
+    var overlay = utils.byId("status-overlay");
+    if (frame) {
+      utils.addClass(frame, "is-hidden");
+      try { frame.src = "about:blank"; } catch (e) {}
+    }
+    if (overlay) {
+      utils.addClass(overlay, "is-hidden");
+    }
+    if (newtab) {
+      utils.removeClass(newtab, "is-hidden");
+    }
+    setHint(false);
+    if (callbacks.onRenderNewTab) {
+      callbacks.onRenderNewTab();
+    }
+  }
+
+  function showStatusOverlay(kind, title, body, targetUrl, showDirect, showRetry) {
+    var frame = utils.byId("web-frame");
+    var newtab = utils.byId("newtab-stage");
+    var overlay = utils.byId("status-overlay");
+    var badge = utils.byId("overlay-badge");
+    var urlEl = utils.byId("overlay-url");
+    var directBtn = utils.byId("overlay-direct-btn");
+    var retryBtn = utils.byId("overlay-retry-btn");
+    if (!overlay) {
+      return;
+    }
+    if (frame) { utils.addClass(frame, "is-hidden"); }
+    if (newtab) { utils.addClass(newtab, "is-hidden"); }
+    utils.setText(badge, kind || "INFO");
+    badge.className = "status-badge badge-" + String(kind || "info").toLowerCase();
+    utils.setText(utils.byId("overlay-title"), title || "");
+    utils.setText(utils.byId("overlay-body"), body || "");
+    utils.setText(urlEl, targetUrl || "");
+    utils.toggleClass(urlEl, "is-hidden", !targetUrl);
+    utils.toggleClass(directBtn, "is-hidden", !showDirect);
+    utils.toggleClass(retryBtn, "is-hidden", !showRetry);
+    if (directBtn) { directBtn.setAttribute("data-url", targetUrl || ""); }
+    if (retryBtn) { retryBtn.setAttribute("data-url", targetUrl || ""); }
+    utils.removeClass(overlay, "is-hidden");
+  }
+
+  function showFrame() {
+    var frame = utils.byId("web-frame");
+    var newtab = utils.byId("newtab-stage");
+    var overlay = utils.byId("status-overlay");
+    if (newtab) { utils.addClass(newtab, "is-hidden"); }
+    if (overlay) { utils.addClass(overlay, "is-hidden"); }
+    if (frame) { utils.removeClass(frame, "is-hidden"); }
+  }
+
+  function showActiveSurface() {
+    var tab = getActiveTab();
+    if (!tab || !tab.url) {
+      showNewTab();
+    } else if (tab.mode === "frame") {
+      loadInFrame(tab, tab.url, false);
+    } else {
+      showNewTab();
+    }
   }
 
   function syncToolbar() {
     var tab = getActiveTab();
-    var input = utils.byId("browser-url");
-    var titleEl = utils.byId("browser-page-title");
-    var backBtn = utils.byId("browser-back");
-    var fwdBtn = utils.byId("browser-forward");
-    var stopBtn = utils.byId("browser-stop");
-    var bmBtn = utils.byId("browser-bookmark-btn");
-    var modeBtn = utils.byId("browser-mode-btn");
-    var navMode = callbacks.getNavMode ? callbacks.getNavMode() : "smart";
+    var addr = utils.byId("address-input");
+    var backBtn = utils.byId("btn-back");
+    var fwdBtn = utils.byId("btn-forward");
+    var reloadBtn = utils.byId("btn-reload");
+    var stopBtn = utils.byId("btn-stop");
+    var bmBtn = utils.byId("btn-bookmark");
+    var tabsCount = utils.byId("tabs-count");
 
-    if (tab) {
-      if (input) {
-        input.value = tab.url || "";
-      }
-      if (titleEl) {
-        utils.setText(titleEl, tab.title || i18n.t("tabNewTitle"));
-      }
-      if (backBtn) {
-        backBtn.disabled = tab.historyIndex <= 0;
-      }
-      if (fwdBtn) {
-        fwdBtn.disabled = tab.historyIndex < 0 || tab.historyIndex >= tab.history.length - 1;
-      }
-      if (stopBtn) {
-        stopBtn.disabled = tab.status !== "loading";
-      }
-      if (bmBtn) {
-        var saved = !!(tab.url && callbacks.isBookmarked && callbacks.isBookmarked(tab.url));
-        utils.setText(bmBtn, saved ? "★" : "☆");
-        bmBtn.setAttribute("aria-label", saved ? i18n.t("btnBookmarked") : i18n.t("btnBookmark"));
-        utils.toggleClass(bmBtn, "is-bookmarked", saved);
-      }
+    if (tabsCount) {
+      utils.setText(tabsCount, String(tabs.length));
     }
-    if (modeBtn) {
-      var modeLabel = navMode === "direct" ? i18n.t("modeDirect") :
-        (navMode === "frame" ? i18n.t("modeFrame") : i18n.t("modeSmart"));
-      utils.setText(modeBtn, i18n.t("modeLabel") + ": " + modeLabel);
-    }
-  }
-
-  function renderTabs() {
-    var list = utils.byId("browser-tabs-list");
-    if (!list) {
+    if (!tab) {
       return;
     }
-    utils.clearElement(list);
-    var i;
-    for (i = 0; i < tabs.length; i += 1) {
-      (function (tab, index) {
-        var wrap = utils.makeEl("div", "tab-item" + (tab.id === activeTabId ? " is-active" : ""));
-        var label = tab.title || (tab.url ? utils.getDisplayTitle(tab.url) : i18n.t("tabNewTitle"));
-        if (label.length > 22) {
-          label = label.substring(0, 21) + "…";
-        }
-        var btn = utils.makeEl("button", "tab-switch-btn", (index + 1) + ". " + label);
-        btn.type = "button";
-        btn.onclick = function () {
-          switchTab(tab.id);
-        };
-        wrap.appendChild(btn);
-
-        if (tabs.length > 1) {
-          var closeBtn = utils.makeEl("button", "tab-close-btn", "×");
-          closeBtn.type = "button";
-          closeBtn.setAttribute("aria-label", "Close tab");
-          closeBtn.onclick = function () {
-            closeTab(tab.id);
-          };
-          wrap.appendChild(closeBtn);
-        }
-        list.appendChild(wrap);
-      }(tabs[i], i));
+    if (addr && document.activeElement !== addr) {
+      addr.value = tab.url || "";
     }
-
-    var addBtn = utils.byId("browser-new-tab");
-    if (addBtn) {
-      addBtn.disabled = tabs.length >= MAX_TABS;
+    if (backBtn) {
+      backBtn.disabled = tab.historyIndex <= 0;
     }
-  }
-
-  function createTab(url, title) {
-    if (tabs.length >= MAX_TABS) {
-      if (callbacks.onStatus) {
-        callbacks.onStatus("Tab limit reached (" + MAX_TABS + ") to protect TV RAM.");
-      }
-      return null;
+    if (fwdBtn) {
+      fwdBtn.disabled = tab.historyIndex < 0 || tab.historyIndex >= tab.history.length - 1;
     }
-    var tab = makeTab(url || "", title || i18n.t("tabNewTitle"));
-    tabs.push(tab);
-    switchTab(tab.id);
-    notifyPersist();
-    return tab;
-  }
-
-  function switchTab(tabId) {
-    var i;
-    var found = null;
-    for (i = 0; i < tabs.length; i += 1) {
-      if (tabs[i].id === tabId) {
-        found = tabs[i];
-        break;
-      }
+    var isLoading = tab.status === "loading";
+    if (reloadBtn) { utils.toggleClass(reloadBtn, "is-hidden", isLoading); }
+    if (stopBtn) { utils.toggleClass(stopBtn, "is-hidden", !isLoading); }
+    if (bmBtn) {
+      var saved = !!(tab.url && callbacks.isBookmarked && callbacks.isBookmarked(tab.url));
+      utils.setText(bmBtn, saved ? "★" : "☆");
+      utils.toggleClass(bmBtn, "is-bookmarked", saved);
     }
-    if (!found) {
-      return;
-    }
-    clearTimers();
-    setProgress(0, false);
-    activeTabId = found.id;
-    renderTabs();
-    syncToolbar();
-    notifyPersist();
-
-    var frame = utils.byId("browser-frame");
-    if (found.url) {
-      loadInFrame(found, found.url, false);
-    } else {
-      if (frame) {
-        frame.src = "about:blank";
-      }
-      setBanner(false);
-      showOverlay("INFO", i18n.t("browserNoticeTitle"), i18n.t("browserNoticeBody"), "", false, false);
-      setBrowserStatus(i18n.t("browserReady"));
-    }
-
-    // Keep focus stable on active tab switch
-    var activeTabBtn = utils.byId("browser-tabs-list").querySelector(".tab-item.is-active .tab-switch-btn");
-    if (activeTabBtn) {
-      remote.applyFocus(activeTabBtn, true);
-    }
-  }
-
-  function closeTab(tabId) {
-    if (tabs.length <= 1) {
-      var only = tabs[0];
-      only.url = "";
-      only.title = i18n.t("tabNewTitle");
-      only.history = [];
-      only.historyIndex = -1;
-      only.status = "idle";
-      switchTab(only.id);
-      return;
-    }
-    var idx = -1;
-    var i;
-    for (i = 0; i < tabs.length; i += 1) {
-      if (tabs[i].id === tabId) {
-        idx = i;
-        break;
-      }
-    }
-    if (idx < 0) {
-      return;
-    }
-    tabs.splice(idx, 1);
-    if (activeTabId === tabId) {
-      var nextIdx = Math.max(0, idx - 1);
-      activeTabId = tabs[nextIdx].id;
-    }
-    switchTab(activeTabId);
   }
 
   function recordTabHistory(tab, url) {
-    if (!tab || !url) {
-      return;
-    }
-    if (tab.history[tab.historyIndex] === url) {
+    if (!tab || !url || tab.history[tab.historyIndex] === url) {
       return;
     }
     tab.history = tab.history.slice(0, tab.historyIndex + 1);
@@ -405,7 +289,7 @@
   function openDirect(url, title) {
     var safeUrl = utils.normalizeHttpUrl(url);
     if (!safeUrl) {
-      showOverlay("ERROR", i18n.t("browserInvalidTitle"), i18n.t("browserInvalidBody"), "", false, false);
+      showStatusOverlay("INVALID", i18n.t("browserInvalidTitle"), i18n.t("browserInvalidBody"), "", false, false);
       return;
     }
     var tab = getActiveTab();
@@ -422,28 +306,25 @@
     if (callbacks.onBeforeLeave) {
       callbacks.onBeforeLeave(exportTabs());
     }
-    setBrowserStatus(i18n.t("browserDirectLeaving"));
-    showOverlay("DIRECT", i18n.t("browserDirectLeaving"), safeUrl, safeUrl, false, false);
+    showStatusOverlay("DIRECT", i18n.t("browserDirectLeaving"), safeUrl, safeUrl, false, false);
     window.setTimeout(function () {
       try {
         window.location.href = safeUrl;
       } catch (err) {
-        showOverlay("ERROR", i18n.t("browserFrameError"), String(err && err.message ? err.message : err), safeUrl, false, true);
+        showStatusOverlay("ERROR", i18n.t("browserFrameError"), String(err && err.message ? err.message : err), safeUrl, false, true);
       }
-    }, 180);
+    }, 160);
   }
 
-  function loadInFrame(tab, url, shouldRecordHistory) {
-    var frame = utils.byId("browser-frame");
+  function loadInFrame(tab, url, shouldRecord) {
+    var frame = utils.byId("web-frame");
     if (!frame || !tab) {
       return;
     }
-
     if (window.navigator && window.navigator.onLine === false) {
       tab.status = "error";
       setProgress(0, false);
-      showOverlay("OFFLINE", i18n.t("browserOfflineTitle"), i18n.t("browserOfflineBody"), url, true, true);
-      setBrowserStatus(i18n.t("browserOfflineTitle"));
+      showStatusOverlay("OFFLINE", i18n.t("browserOfflineTitle"), i18n.t("browserOfflineBody"), url, true, true);
       syncToolbar();
       return;
     }
@@ -451,7 +332,7 @@
     tab.url = url;
     tab.mode = "frame";
     tab.status = "loading";
-    if (shouldRecordHistory) {
+    if (shouldRecord) {
       tab.title = utils.getDisplayTitle(url);
       recordTabHistory(tab, url);
       if (callbacks.onVisit) {
@@ -459,17 +340,14 @@
       }
     }
 
-    var showBanner = callbacks.shouldShowFrameBanner ? callbacks.shouldShowFrameBanner() : true;
-    if (showBanner && utils.isLikelyFrameBlocked(url)) {
-      setBanner(true, i18n.t("browserBlockedHintBody"), url);
+    if (utils.isLikelyFrameBlocked(url)) {
+      setHint(true, i18n.t("browserBlockedHintBody"), url);
     } else {
-      setBanner(false);
+      setHint(false);
     }
 
-    hideOverlay();
-    startProgressAnimation();
-    setBrowserStatus(i18n.t("browserLoading"));
-    renderTabs();
+    showFrame();
+    startProgress();
     syncToolbar();
     notifyPersist();
 
@@ -479,7 +357,7 @@
       clearTimers();
       setProgress(0, false);
       tab.status = "error";
-      showOverlay("ERROR", i18n.t("browserFrameError"), String(err && err.message ? err.message : err), url, true, true);
+      showStatusOverlay("ERROR", i18n.t("browserFrameError"), String(err && err.message ? err.message : err), url, true, true);
       syncToolbar();
       return;
     }
@@ -489,15 +367,7 @@
         clearTimers();
         setProgress(0, false);
         tab.status = "error";
-        setBrowserStatus(i18n.t("browserTimeoutTitle"));
-        showOverlay(
-          "TIMEOUT",
-          i18n.t("browserTimeoutTitle"),
-          i18n.t("browserTimeoutBody"),
-          url,
-          true,
-          true
-        );
+        showStatusOverlay("TIMEOUT", i18n.t("browserTimeoutTitle"), i18n.t("browserTimeoutBody"), url, true, true);
         syncToolbar();
       }
     }, FRAME_TIMEOUT_MS);
@@ -509,23 +379,13 @@
     var parsed = utils.parseAddressInput(rawInput, engineId);
 
     if (parsed.type === "empty") {
-      setBrowserStatus(i18n.t("browserReady"));
       return false;
     }
-
     if (parsed.type === "invalid") {
-      showOverlay("INVALID", i18n.t("browserInvalidTitle"),
+      showStatusOverlay("INVALID", i18n.t("browserInvalidTitle"),
         i18n.t("browserInvalidBody") + (parsed.scheme ? " (" + parsed.scheme + ":)" : ""),
         "", false, false);
-      setBrowserStatus(i18n.t("browserInvalidTitle"));
-      if (callbacks.showBrowserView) {
-        callbacks.showBrowserView();
-      }
       return false;
-    }
-
-    if (callbacks.showBrowserView) {
-      callbacks.showBrowserView();
     }
 
     var mode = getEffectiveMode(opts.forceMode, parsed);
@@ -545,9 +405,29 @@
     return true;
   }
 
+  function goHome() {
+    clearTimers();
+    setProgress(0, false);
+    var tab = getActiveTab();
+    if (tab) {
+      tab.url = "";
+      tab.title = i18n.t("tabNewTitle");
+      tab.status = "idle";
+    }
+    var addr = utils.byId("address-input");
+    if (addr) { addr.value = ""; }
+    showNewTab();
+    syncToolbar();
+    notifyPersist();
+    var ni = utils.byId("newtab-input");
+    if (ni) {
+      remote.applyFocus(ni, true);
+    }
+  }
+
   function stopLoading() {
     var tab = getActiveTab();
-    var frame = utils.byId("browser-frame");
+    var frame = utils.byId("web-frame");
     clearTimers();
     setProgress(0, false);
     if (tab && tab.status === "loading") {
@@ -555,24 +435,19 @@
     }
     if (frame && frame.contentWindow) {
       try {
-        if (frame.contentWindow.stop) {
-          frame.contentWindow.stop();
-        }
+        if (frame.contentWindow.stop) { frame.contentWindow.stop(); }
       } catch (err) {
-        // Cross-origin stop blocked; resetting src to blank stops network fetch safely
-        try {
-          frame.src = "about:blank";
-        } catch (err2) {}
+        try { frame.src = "about:blank"; } catch (err2) {}
       }
     }
-    setBrowserStatus(i18n.t("browserStopped"));
+    if (callbacks.onToast) { callbacks.onToast(i18n.t("browserStopped")); }
     syncToolbar();
   }
 
   function reload() {
     var tab = getActiveTab();
     if (!tab || !tab.url) {
-      setBrowserStatus(i18n.t("browserReady"));
+      showNewTab();
       return;
     }
     if (tab.mode === "direct") {
@@ -584,13 +459,14 @@
 
   function goBack() {
     var tab = getActiveTab();
-    if (!tab) {
-      return false;
-    }
+    if (!tab) { return false; }
     if (tab.historyIndex > 0) {
       tab.historyIndex -= 1;
-      var prevUrl = tab.history[tab.historyIndex];
-      loadInFrame(tab, prevUrl, false);
+      loadInFrame(tab, tab.history[tab.historyIndex], false);
+      return true;
+    }
+    if (tab.url) {
+      goHome();
       return true;
     }
     return false;
@@ -598,13 +474,10 @@
 
   function goForward() {
     var tab = getActiveTab();
-    if (!tab) {
-      return false;
-    }
+    if (!tab) { return false; }
     if (tab.historyIndex < tab.history.length - 1) {
       tab.historyIndex += 1;
-      var nextUrl = tab.history[tab.historyIndex];
-      loadInFrame(tab, nextUrl, false);
+      loadInFrame(tab, tab.history[tab.historyIndex], false);
       return true;
     }
     return false;
@@ -612,7 +485,84 @@
 
   function canGoBack() {
     var tab = getActiveTab();
-    return !!(tab && tab.historyIndex > 0);
+    return !!(tab && (tab.historyIndex > 0 || tab.url));
+  }
+
+  function createTab(url, title) {
+    if (tabs.length >= MAX_TABS) {
+      if (callbacks.onToast) { callbacks.onToast("Tab limit reached (" + MAX_TABS + ")."); }
+      return null;
+    }
+    var tab = makeTab(url || "", title || i18n.t("tabNewTitle"));
+    tabs.push(tab);
+    switchTab(tab.id);
+    return tab;
+  }
+
+  function switchTab(tabId) {
+    var i;
+    var found = null;
+    for (i = 0; i < tabs.length; i += 1) {
+      if (tabs[i].id === tabId) { found = tabs[i]; break; }
+    }
+    if (!found) { return; }
+    clearTimers();
+    setProgress(0, false);
+    activeTabId = found.id;
+    showActiveSurface();
+    syncToolbar();
+    notifyPersist();
+  }
+
+  function closeTab(tabId) {
+    if (tabs.length <= 1) {
+      goHome();
+      return;
+    }
+    var idx = -1;
+    var i;
+    for (i = 0; i < tabs.length; i += 1) {
+      if (tabs[i].id === tabId) { idx = i; break; }
+    }
+    if (idx < 0) { return; }
+    tabs.splice(idx, 1);
+    if (activeTabId === tabId) {
+      activeTabId = tabs[Math.max(0, idx - 1)].id;
+    }
+    switchTab(activeTabId);
+  }
+
+  function setChromeHidden(hidden) {
+    chromeHidden = !!hidden;
+    var bar = utils.byId("chrome-bar");
+    var restore = utils.byId("fs-restore-btn");
+    if (bar) { utils.toggleClass(bar, "is-collapsed", chromeHidden); }
+    if (restore) { utils.toggleClass(restore, "is-hidden", !chromeHidden); }
+    utils.toggleClass(document.body, "is-chrome-hidden", chromeHidden);
+    if (chromeHidden) {
+      setHint(false);
+      var app = utils.byId("browser-app");
+      var req = app && (app.requestFullscreen || app.webkitRequestFullscreen);
+      if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
+        try { req.call(app); } catch (err) {}
+      }
+      if (restore) { remote.applyFocus(restore, true); }
+    } else {
+      var exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exitFn && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try { exitFn.call(document); } catch (err) {}
+      }
+      var addr = utils.byId("address-input");
+      if (addr) { remote.applyFocus(addr, true); }
+    }
+  }
+
+  function toggleChrome() {
+    setChromeHidden(!chromeHidden);
+  }
+
+  function isChromeHidden() {
+    return chromeHidden;
   }
 
   function getCurrentUrl() {
@@ -625,21 +575,8 @@
     return tab ? tab.title : "";
   }
 
-  function resizeFrame() {
-    var frame = utils.byId("browser-frame");
-    var overlay = utils.byId("browser-overlay");
-    var vh = window.innerHeight || document.documentElement.clientHeight || 1080;
-    var targetH = Math.max(360, vh - 270);
-    if (frame) {
-      frame.style.height = targetH + "px";
-    }
-    if (overlay) {
-      overlay.style.minHeight = targetH + "px";
-    }
-  }
-
   function bind() {
-    var frame = utils.byId("browser-frame");
+    var frame = utils.byId("web-frame");
     if (frame) {
       frame.onload = function () {
         var tab = getActiveTab();
@@ -648,19 +585,13 @@
         }
         clearTimers();
         setProgress(100, true);
-        window.setTimeout(function () {
-          setProgress(0, false);
-        }, 450);
+        window.setTimeout(function () { setProgress(0, false); }, 400);
         tab.status = "loaded";
         try {
           if (frame.contentDocument && frame.contentDocument.title) {
             tab.title = utils.trim(frame.contentDocument.title).substring(0, 80);
           }
-        } catch (err) {
-          // Cross-origin title read blocked by Same-Origin Policy (expected)
-        }
-        setBrowserStatus(i18n.t("browserFrameLoaded"));
-        renderTabs();
+        } catch (err) {}
         syncToolbar();
         notifyPersist();
       };
@@ -668,130 +599,60 @@
         var tab = getActiveTab();
         clearTimers();
         setProgress(0, false);
-        if (tab) {
-          tab.status = "error";
-        }
-        setBrowserStatus(i18n.t("browserFrameError"));
-        showOverlay("ERROR", i18n.t("browserFrameError"), i18n.t("browserTimeoutBody"), tab ? tab.url : "", true, true);
+        if (tab) { tab.status = "error"; }
+        showStatusOverlay("ERROR", i18n.t("browserFrameError"), i18n.t("browserTimeoutBody"), tab ? tab.url : "", true, true);
         syncToolbar();
       };
     }
 
-    var form = utils.byId("browser-form");
-    if (form) {
-      form.onsubmit = function (event) {
+    var addrForm = utils.byId("address-form");
+    if (addrForm) {
+      addrForm.onsubmit = function (event) {
         utils.preventDefault(event);
-        navigate(utils.byId("browser-url").value);
+        navigate(utils.byId("address-input").value);
         return false;
       };
     }
-
-    if (utils.byId("browser-back")) {
-      utils.byId("browser-back").onclick = goBack;
-    }
-    if (utils.byId("browser-forward")) {
-      utils.byId("browser-forward").onclick = goForward;
-    }
-    if (utils.byId("browser-reload")) {
-      utils.byId("browser-reload").onclick = reload;
-    }
-    if (utils.byId("browser-stop")) {
-      utils.byId("browser-stop").onclick = stopLoading;
-    }
-    if (utils.byId("browser-clear-url")) {
-      utils.byId("browser-clear-url").onclick = function () {
-        var input = utils.byId("browser-url");
-        if (input) {
-          input.value = "";
-          remote.applyFocus(input);
-        }
+    if (utils.byId("btn-back")) { utils.byId("btn-back").onclick = goBack; }
+    if (utils.byId("btn-forward")) { utils.byId("btn-forward").onclick = goForward; }
+    if (utils.byId("btn-reload")) { utils.byId("btn-reload").onclick = reload; }
+    if (utils.byId("btn-stop")) { utils.byId("btn-stop").onclick = stopLoading; }
+    if (utils.byId("btn-home")) { utils.byId("btn-home").onclick = goHome; }
+    if (utils.byId("btn-fullscreen")) { utils.byId("btn-fullscreen").onclick = toggleChrome; }
+    if (utils.byId("fs-restore-btn")) { utils.byId("fs-restore-btn").onclick = function () { setChromeHidden(false); }; }
+    if (utils.byId("hint-dismiss-btn")) { utils.byId("hint-dismiss-btn").onclick = function () { setHint(false); }; }
+    if (utils.byId("hint-direct-btn")) {
+      utils.byId("hint-direct-btn").onclick = function () {
+        var u = this.getAttribute("data-url") || getCurrentUrl();
+        if (u) { openDirect(u, utils.getDisplayTitle(u)); }
       };
     }
-    if (utils.byId("browser-kb-btn")) {
-      utils.byId("browser-kb-btn").onclick = function () {
-        if (window.HiBrowserKeyboard) {
-          window.HiBrowserKeyboard.open(utils.byId("browser-url"), {
-            isUrl: true,
-            onSubmit: function (val) {
-              navigate(val);
-            }
-          });
-        }
+    if (utils.byId("overlay-direct-btn")) {
+      utils.byId("overlay-direct-btn").onclick = function () {
+        var u = this.getAttribute("data-url") || getCurrentUrl();
+        if (u) { openDirect(u, utils.getDisplayTitle(u)); }
       };
     }
-    if (utils.byId("browser-new-tab")) {
-      utils.byId("browser-new-tab").onclick = function () {
-        createTab("", i18n.t("tabNewTitle"));
-        var input = utils.byId("browser-url");
-        if (input) {
-          remote.applyFocus(input);
-        }
-      };
-    }
-    if (utils.byId("browser-direct-btn")) {
-      utils.byId("browser-direct-btn").onclick = function () {
-        var url = utils.byId("browser-url").value || getCurrentUrl();
-        var engineId = callbacks.getSearchEngine ? callbacks.getSearchEngine() : "google";
-        var parsed = utils.parseAddressInput(url, engineId);
-        if (parsed.url) {
-          openDirect(parsed.url, parsed.title);
-        }
-      };
-    }
-    if (utils.byId("browser-overlay-direct")) {
-      utils.byId("browser-overlay-direct").onclick = function () {
-        var url = this.getAttribute("data-url") || getCurrentUrl();
-        if (url) {
-          openDirect(url, utils.getDisplayTitle(url));
-        }
-      };
-    }
-    if (utils.byId("browser-overlay-retry")) {
-      utils.byId("browser-overlay-retry").onclick = reload;
-    }
-    if (utils.byId("browser-hint-direct")) {
-      utils.byId("browser-hint-direct").onclick = function () {
-        var url = this.getAttribute("data-url") || getCurrentUrl();
-        if (url) {
-          openDirect(url, utils.getDisplayTitle(url));
-        }
-      };
-    }
-    if (utils.byId("browser-fullscreen-btn")) {
-      utils.byId("browser-fullscreen-btn").onclick = function () {
-        var target = utils.byId("screen-browser");
-        if (document.fullscreenElement || document.webkitFullscreenElement) {
-          var exitFn = document.exitFullscreen || document.webkitExitFullscreen;
-          if (exitFn) { exitFn.call(document); }
-          return;
-        }
-        var reqFn = target.requestFullscreen || target.webkitRequestFullscreen;
-        if (reqFn) {
-          try { reqFn.call(target); } catch (err) {}
-        } else if (callbacks.onStatus) {
-          callbacks.onStatus("Fullscreen API is unavailable in this environment.");
-        }
-      };
-    }
-    if (utils.byId("browser-mode-btn")) {
-      utils.byId("browser-mode-btn").onclick = function () {
-        if (callbacks.cycleNavMode) {
-          callbacks.cycleNavMode();
-          syncToolbar();
-        }
-      };
-    }
-    if (utils.byId("browser-bookmark-btn")) {
-      utils.byId("browser-bookmark-btn").onclick = function () {
+    if (utils.byId("overlay-retry-btn")) { utils.byId("overlay-retry-btn").onclick = reload; }
+    if (utils.byId("overlay-home-btn")) { utils.byId("overlay-home-btn").onclick = goHome; }
+    if (utils.byId("btn-bookmark")) {
+      utils.byId("btn-bookmark").onclick = function () {
         if (callbacks.onToggleBookmark) {
           callbacks.onToggleBookmark(getCurrentUrl(), getCurrentTitle());
           syncToolbar();
         }
       };
     }
-
-    utils.addListener(window, "resize", resizeFrame, false);
-    resizeFrame();
+    if (utils.byId("btn-kb")) {
+      utils.byId("btn-kb").onclick = function () {
+        if (window.HiBrowserKeyboard) {
+          window.HiBrowserKeyboard.open(utils.byId("address-input"), {
+            isUrl: true,
+            onSubmit: function (val) { navigate(val); }
+          });
+        }
+      };
+    }
   }
 
   window.HiBrowserEngine = {
@@ -799,20 +660,24 @@
     init: init,
     bind: bind,
     exportTabs: exportTabs,
+    getTabs: getTabs,
+    getActiveTabId: getActiveTabId,
     navigate: navigate,
     openDirect: openDirect,
-    createTab: createTab,
-    switchTab: switchTab,
-    closeTab: closeTab,
+    goHome: goHome,
     goBack: goBack,
     goForward: goForward,
     reload: reload,
     stopLoading: stopLoading,
     canGoBack: canGoBack,
+    createTab: createTab,
+    switchTab: switchTab,
+    closeTab: closeTab,
+    setChromeHidden: setChromeHidden,
+    toggleChrome: toggleChrome,
+    isChromeHidden: isChromeHidden,
     getCurrentUrl: getCurrentUrl,
     getCurrentTitle: getCurrentTitle,
-    syncToolbar: syncToolbar,
-    renderTabs: renderTabs,
-    resizeFrame: resizeFrame
+    syncToolbar: syncToolbar
   };
 }(window, document));

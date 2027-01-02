@@ -7,65 +7,67 @@
   var remote = window.HiBrowserRemote;
   var keyboard = window.HiBrowserKeyboard;
   var browser = window.HiBrowserEngine;
-  var media = window.HiBrowserMedia;
-  var diag = window.HiBrowserDiagnostics;
 
   var MAX_HISTORY = 100;
   var MAX_BOOKMARKS = 200;
 
   var state = null;
-  var currentView = "home";
-  var viewHistory = [];
   var editingBookmarkId = "";
   var confirmCallback = null;
+  var toastTimer = null;
   var exitHintArmed = false;
   var exitHintTimer = null;
-  var clockTimer = null;
 
   var STARTER_BOOKMARKS = [
-    { id: "bm-seed-google", title: "Google", url: "https://www.google.com/", createdAt: 1 },
-    { id: "bm-seed-youtube", title: "YouTube", url: "https://www.youtube.com/", createdAt: 2 },
-    { id: "bm-seed-wiki", title: "Wikipedia", url: "https://www.wikipedia.org/", createdAt: 3 },
-    { id: "bm-seed-wiki-ar", title: "ويكيبيديا", url: "https://ar.wikipedia.org/", createdAt: 4 },
-    { id: "bm-seed-bbc-ar", title: "BBC Arabic", url: "https://www.bbc.com/arabic", createdAt: 5 },
-    { id: "bm-seed-archive", title: "Internet Archive", url: "https://archive.org/", createdAt: 6 }
+    { id: "bm-google", title: "Google", url: "https://www.google.com/", createdAt: 1 },
+    { id: "bm-youtube", title: "YouTube", url: "https://www.youtube.com/", createdAt: 2 },
+    { id: "bm-wiki", title: "Wikipedia", url: "https://www.wikipedia.org/", createdAt: 3 },
+    { id: "bm-wiki-ar", title: "ويكيبيديا", url: "https://ar.wikipedia.org/", createdAt: 4 },
+    { id: "bm-bbc-ar", title: "BBC Arabic", url: "https://www.bbc.com/arabic", createdAt: 5 },
+    { id: "bm-archive", title: "Internet Archive", url: "https://archive.org/", createdAt: 6 },
+    { id: "bm-duck", title: "DuckDuckGo", url: "https://duckduckgo.com/", createdAt: 7 },
+    { id: "bm-github", title: "GitHub", url: "https://github.com/", createdAt: 8 }
   ];
 
-  function setStatus(message) {
-    utils.setText(utils.byId("app-status"), message || "");
+  function showToast(msg) {
+    var el = utils.byId("toast");
+    if (!el || !msg) {
+      return;
+    }
+    utils.setText(el, msg);
+    utils.removeClass(el, "is-hidden");
+    if (toastTimer) {
+      window.clearTimeout(toastTimer);
+    }
+    toastTimer = window.setTimeout(function () {
+      utils.addClass(el, "is-hidden");
+    }, 2800);
   }
 
-  function updateConnectionStatus() {
-    var badge = utils.byId("connection-badge");
-    var label = utils.byId("connection-text");
-    if (!badge || !label) {
+  function updateConnection() {
+    var pill = utils.byId("conn-pill");
+    var txt = utils.byId("conn-text");
+    if (!pill || !txt) {
       return;
     }
     var online = !(window.navigator && window.navigator.onLine === false);
-    utils.toggleClass(badge, "is-offline", !online);
-    utils.toggleClass(badge, "is-online", online);
-    utils.setText(label, online ? i18n.t("statusOnline") : i18n.t("statusOffline"));
+    utils.toggleClass(pill, "is-offline", !online);
+    utils.setText(txt, online ? i18n.t("statusOnline") : i18n.t("statusOffline"));
   }
 
   function updateClock() {
-    var el = utils.byId("header-clock");
+    var el = utils.byId("newtab-clock");
     if (el) {
       utils.setText(el, utils.formatClock(new Date()));
     }
   }
 
-  function applyPerformanceMode() {
-    if (document.body) {
-      utils.toggleClass(document.body, "perf-ultra", state.settings.perfMode === "ultra");
-    }
-  }
-
-  function saveState(message) {
+  function saveState(toastMsg) {
     storage.save(state, function (saved) {
       if (!saved) {
-        setStatus(i18n.t("msgStorageError"));
-      } else if (message) {
-        setStatus(message);
+        showToast(i18n.t("msgStorageError"));
+      } else if (toastMsg) {
+        showToast(toastMsg);
       }
     });
   }
@@ -76,24 +78,22 @@
     }
   }
 
+  function applyPerf() {
+    utils.toggleClass(document.body, "perf-ultra", state.settings.perfMode === "ultra");
+  }
+
   function isBookmarked(url) {
-    if (!url) {
-      return false;
-    }
+    if (!url) { return false; }
     var i;
     for (i = 0; i < state.bookmarks.length; i += 1) {
-      if (state.bookmarks[i].url === url) {
-        return true;
-      }
+      if (state.bookmarks[i].url === url) { return true; }
     }
     return false;
   }
 
-  function addVisitHistory(url, title) {
+  function addHistory(url, title) {
     var safeUrl = utils.normalizeHttpUrl(url);
-    if (!safeUrl) {
-      return;
-    }
+    if (!safeUrl) { return; }
     var next = [];
     var i;
     for (i = 0; i < state.history.length; i += 1) {
@@ -108,17 +108,13 @@
     });
     state.history = next.slice(0, MAX_HISTORY);
     saveState();
-    if (currentView === "home") {
-      renderHome();
-    } else if (currentView === "history") {
-      renderHistory();
-    }
+    renderNewTab();
   }
 
   function toggleBookmarkQuick(url, title) {
     var safeUrl = utils.normalizeHttpUrl(url);
     if (!safeUrl) {
-      setStatus(i18n.t("browserInvalidTitle"));
+      showToast(i18n.t("browserInvalidTitle"));
       return;
     }
     var i;
@@ -126,13 +122,12 @@
       if (state.bookmarks[i].url === safeUrl) {
         state.bookmarks.splice(i, 1);
         saveState(i18n.t("msgBookmarkRemoved"));
-        renderHome();
-        renderBookmarks();
+        renderNewTab();
         return;
       }
     }
     if (state.bookmarks.length >= MAX_BOOKMARKS) {
-      setStatus("Bookmark limit reached (" + MAX_BOOKMARKS + ").");
+      showToast("Bookmark limit reached.");
       return;
     }
     state.bookmarks.unshift({
@@ -142,132 +137,116 @@
       createdAt: new Date().getTime()
     });
     saveState(i18n.t("msgBookmarkAdded"));
-    renderHome();
-    renderBookmarks();
+    renderNewTab();
   }
 
-  function showView(name, pushStack) {
-    var nextScreen = utils.byId("screen-" + name);
-    if (!nextScreen) {
-      return;
-    }
-    if (name !== currentView) {
-      remote.rememberFocus("view-" + currentView);
-      if (pushStack !== false) {
-        viewHistory.push(currentView);
-        if (viewHistory.length > 20) {
-          viewHistory.shift();
-        }
-      }
-    }
-    currentView = name;
-
-    var screens = document.querySelectorAll(".screen");
-    var i;
-    for (i = 0; i < screens.length; i += 1) {
-      utils.toggleClass(screens[i], "is-hidden", screens[i].id !== "screen-" + name);
-    }
-
-    var navBtns = document.querySelectorAll("[data-nav-view]");
-    for (i = 0; i < navBtns.length; i += 1) {
-      var target = navBtns[i].getAttribute("data-nav-view");
-      utils.toggleClass(navBtns[i], "is-active", target === name);
-    }
-
-    if (name === "home") {
-      renderHome();
-    } else if (name === "browser") {
-      browser.resizeFrame();
-      browser.renderTabs();
-      browser.syncToolbar();
-    } else if (name === "bookmarks") {
-      renderBookmarks();
-    } else if (name === "history") {
-      renderHistory();
-    } else if (name === "media") {
-      media.renderCodecMatrix();
-    } else if (name === "diagnostics") {
-      diag.runAll();
-    } else if (name === "settings") {
-      syncSettingsUI();
-    }
-
-    if (name === "home") {
-      var homeInput = utils.byId("home-search-input");
-      if (homeInput) {
-        remote.applyFocus(homeInput, true);
-        return;
-      }
-    }
-    remote.restoreFocus("view-" + name, nextScreen);
+  function renderModeLabels() {
+    var m = state.settings.navMode;
+    var label = m === "direct" ? i18n.t("modeDirect") : (m === "frame" ? i18n.t("modeFrame") : i18n.t("modeSmart"));
+    var full = i18n.t("modeLabel") + ": " + label;
+    utils.setText(utils.byId("newtab-mode-btn"), full);
+    utils.setText(utils.byId("menu-mode"), full);
   }
 
-  function renderHome() {
-    var bmContainer = utils.byId("home-bookmarks-list");
-    var bmEmpty = utils.byId("home-bookmarks-empty");
-    if (bmContainer) {
-      utils.clearElement(bmContainer);
-      var count = Math.min(state.bookmarks.length, 8);
-      if (bmEmpty) {
-        utils.toggleClass(bmEmpty, "is-hidden", count > 0);
-      }
+  function renderNewTab() {
+    var grid = utils.byId("speed-bookmarks");
+    if (grid) {
+      utils.clearElement(grid);
       var i;
-      for (i = 0; i < count; i += 1) {
+      for (i = 0; i < state.bookmarks.length && i < 8; i += 1) {
         (function (bm) {
-          var card = utils.makeEl("button", "tile-card");
-          card.type = "button";
-          var initial = utils.trim(bm.title).charAt(0).toUpperCase() || "W";
-          card.appendChild(utils.makeEl("span", "tile-icon", initial));
-          card.appendChild(utils.makeEl("span", "tile-title", bm.title));
-          card.appendChild(utils.makeEl("span", "tile-url", utils.getDisplayTitle(bm.url)));
-          card.onclick = function () {
-            browser.navigate(bm.url);
-          };
-          bmContainer.appendChild(card);
+          var tile = utils.makeEl("button", "speed-tile");
+          tile.type = "button";
+          tile.appendChild(utils.makeEl("span", "tile-badge", utils.trim(bm.title).charAt(0).toUpperCase() || "W"));
+          tile.appendChild(utils.makeEl("span", "tile-name", bm.title));
+          tile.appendChild(utils.makeEl("span", "tile-host", utils.getDisplayTitle(bm.url)));
+          tile.onclick = function () { browser.navigate(bm.url); };
+          grid.appendChild(tile);
         }(state.bookmarks[i]));
       }
     }
 
-    var recContainer = utils.byId("home-recent-list");
-    var recEmpty = utils.byId("home-recent-empty");
-    if (recContainer) {
-      utils.clearElement(recContainer);
-      var rCount = Math.min(state.history.length, 6);
-      if (recEmpty) {
-        utils.toggleClass(recEmpty, "is-hidden", rCount > 0);
-      }
+    var recSection = utils.byId("speed-recent-section");
+    var recList = utils.byId("speed-recent");
+    if (recSection && recList) {
+      utils.clearElement(recList);
+      var hasRec = state.history.length > 0;
+      utils.toggleClass(recSection, "is-hidden", !hasRec);
       var j;
-      for (j = 0; j < rCount; j += 1) {
+      for (j = 0; j < state.history.length && j < 6; j += 1) {
         (function (visit) {
-          var item = utils.makeEl("button", "recent-card");
-          item.type = "button";
-          item.appendChild(utils.makeEl("span", "recent-title", visit.title));
-          item.appendChild(utils.makeEl("span", "recent-url", utils.getDisplayTitle(visit.url)));
-          item.onclick = function () {
-            browser.navigate(visit.url);
-          };
-          recContainer.appendChild(item);
+          var pill = utils.makeEl("button", "recent-pill", visit.title);
+          pill.type = "button";
+          pill.onclick = function () { browser.navigate(visit.url); };
+          recList.appendChild(pill);
         }(state.history[j]));
       }
     }
 
-    var modeEl = utils.byId("home-mode-btn");
-    if (modeEl) {
-      var m = state.settings.navMode;
-      var label = m === "direct" ? i18n.t("modeDirect") : (m === "frame" ? i18n.t("modeFrame") : i18n.t("modeSmart"));
-      utils.setText(modeEl, i18n.t("modeLabel") + ": " + label);
+    renderModeLabels();
+    updateClock();
+    updateConnection();
+  }
+
+  function openModal(id, focusEl) {
+    var modal = utils.byId(id);
+    if (!modal) { return; }
+    utils.removeClass(modal, "is-hidden");
+    remote.pushModal(id, focusEl || modal.querySelector("button, input, select"));
+  }
+
+  function closeModal(id) {
+    var modal = utils.byId(id);
+    if (!modal || utils.hasClass(modal, "is-hidden")) { return; }
+    utils.addClass(modal, "is-hidden");
+    remote.popModal(id);
+  }
+
+  function renderTabsDrawer() {
+    var list = utils.byId("tabs-list");
+    if (!list) { return; }
+    utils.clearElement(list);
+    var tabs = browser.getTabs();
+    var activeId = browser.getActiveTabId();
+    var i;
+    for (i = 0; i < tabs.length; i += 1) {
+      (function (tab, idx) {
+        var row = utils.makeEl("div", "list-item" + (tab.id === activeId ? " is-active" : ""));
+        var info = utils.makeEl("div", "list-info");
+        info.appendChild(utils.makeEl("span", "list-title", (idx + 1) + ". " + (tab.title || i18n.t("tabNewTitle"))));
+        info.appendChild(utils.makeEl("span", "list-sub", tab.url || i18n.t("tabNewTitle")));
+        row.appendChild(info);
+
+        var actions = utils.makeEl("div", "list-actions");
+        var sw = utils.makeEl("button", "btn btn-primary btn-sm", i18n.t("btnOpen"));
+        sw.type = "button";
+        sw.onclick = function () {
+          closeModal("modal-tabs");
+          browser.switchTab(tab.id);
+        };
+        actions.appendChild(sw);
+
+        if (tabs.length > 1) {
+          var cl = utils.makeEl("button", "btn btn-danger btn-sm", i18n.t("btnClose"));
+          cl.type = "button";
+          cl.onclick = function () {
+            browser.closeTab(tab.id);
+            renderTabsDrawer();
+          };
+          actions.appendChild(cl);
+        }
+        row.appendChild(actions);
+        list.appendChild(row);
+      }(tabs[i], i));
     }
   }
 
-  function renderBookmarks() {
-    var container = utils.byId("bookmarks-list");
-    var empty = utils.byId("bookmarks-empty");
-    var filterInput = utils.byId("bookmarks-filter");
-    var filter = filterInput ? utils.trim(filterInput.value).toLowerCase() : "";
-    if (!container) {
-      return;
-    }
-    utils.clearElement(container);
+  function renderBookmarksDrawer() {
+    var list = utils.byId("bms-list");
+    var empty = utils.byId("bms-empty");
+    var filter = utils.trim(utils.byId("bms-filter") ? utils.byId("bms-filter").value : "").toLowerCase();
+    if (!list) { return; }
+    utils.clearElement(list);
     var shown = 0;
     var i;
     for (i = 0; i < state.bookmarks.length; i += 1) {
@@ -275,77 +254,66 @@
         if (filter && (bm.title + " " + bm.url).toLowerCase().indexOf(filter) < 0) {
           return;
         }
-        var row = utils.makeEl("div", "manage-card");
-        var info = utils.makeEl("div", "manage-info");
-        info.appendChild(utils.makeEl("span", "manage-title", bm.title));
-        info.appendChild(utils.makeEl("span", "manage-url", bm.url));
+        var row = utils.makeEl("div", "list-item");
+        var info = utils.makeEl("div", "list-info");
+        info.appendChild(utils.makeEl("span", "list-title", bm.title));
+        info.appendChild(utils.makeEl("span", "list-sub", bm.url));
         row.appendChild(info);
 
-        var actions = utils.makeEl("div", "manage-actions");
-        var openBtn = utils.makeEl("button", "button button-primary button-sm", i18n.t("btnOpen"));
+        var actions = utils.makeEl("div", "list-actions");
+        var openBtn = utils.makeEl("button", "btn btn-primary btn-sm", i18n.t("btnOpen"));
         openBtn.type = "button";
         openBtn.onclick = function () {
+          closeModal("modal-bookmarks");
           browser.navigate(bm.url);
         };
         actions.appendChild(openBtn);
 
-        var directBtn = utils.makeEl("button", "button button-secondary button-sm", i18n.t("btnOpenDirect"));
+        var directBtn = utils.makeEl("button", "btn btn-secondary btn-sm", i18n.t("btnOpenDirect"));
         directBtn.type = "button";
         directBtn.onclick = function () {
+          closeModal("modal-bookmarks");
           browser.openDirect(bm.url, bm.title);
         };
         actions.appendChild(directBtn);
 
-        var editBtn = utils.makeEl("button", "button button-secondary button-sm", i18n.t("btnEdit"));
+        var editBtn = utils.makeEl("button", "btn btn-secondary btn-sm", i18n.t("btnEdit"));
         editBtn.type = "button";
-        editBtn.onclick = function () {
-          openBookmarkModal(bm);
-        };
+        editBtn.onclick = function () { openBookmarkEdit(bm); };
         actions.appendChild(editBtn);
 
-        var delBtn = utils.makeEl("button", "button button-danger button-sm", i18n.t("btnRemove"));
+        var delBtn = utils.makeEl("button", "btn btn-danger btn-sm", i18n.t("btnRemove"));
         delBtn.type = "button";
         delBtn.onclick = function () {
-          openConfirm(i18n.t("modalConfirmDeleteBookmark"), bm.title + " — " + bm.url, function () {
-            removeBookmarkById(bm.id);
+          openConfirm(i18n.t("modalConfirmDeleteBookmark"), bm.title, function () {
+            var next = [];
+            var k;
+            for (k = 0; k < state.bookmarks.length; k += 1) {
+              if (state.bookmarks[k].id !== bm.id) { next.push(state.bookmarks[k]); }
+            }
+            state.bookmarks = next;
+            saveState(i18n.t("msgBookmarkRemoved"));
+            renderBookmarksDrawer();
+            renderNewTab();
+            browser.syncToolbar();
           });
         };
         actions.appendChild(delBtn);
 
         row.appendChild(actions);
-        container.appendChild(row);
+        list.appendChild(row);
         shown += 1;
       }(state.bookmarks[i]));
     }
-    if (empty) {
-      utils.toggleClass(empty, "is-hidden", shown > 0);
-    }
+    if (empty) { utils.toggleClass(empty, "is-hidden", shown > 0); }
   }
 
-  function removeBookmarkById(id) {
-    var next = [];
-    var i;
-    for (i = 0; i < state.bookmarks.length; i += 1) {
-      if (state.bookmarks[i].id !== id) {
-        next.push(state.bookmarks[i]);
-      }
-    }
-    state.bookmarks = next;
-    saveState(i18n.t("msgBookmarkRemoved"));
-    renderBookmarks();
-    renderHome();
-    browser.syncToolbar();
-  }
-
-  function renderHistory() {
-    var container = utils.byId("history-list");
-    var empty = utils.byId("history-empty");
-    var filterInput = utils.byId("history-filter");
-    var filter = filterInput ? utils.trim(filterInput.value).toLowerCase() : "";
-    if (!container) {
-      return;
-    }
-    utils.clearElement(container);
+  function renderHistoryDrawer() {
+    var list = utils.byId("hist-list");
+    var empty = utils.byId("hist-empty");
+    var filter = utils.trim(utils.byId("hist-filter") ? utils.byId("hist-filter").value : "").toLowerCase();
+    if (!list) { return; }
+    utils.clearElement(list);
     var shown = 0;
     var i;
     for (i = 0; i < state.history.length; i += 1) {
@@ -353,118 +321,113 @@
         if (filter && (visit.title + " " + visit.url).toLowerCase().indexOf(filter) < 0) {
           return;
         }
-        var row = utils.makeEl("div", "manage-card");
-        var info = utils.makeEl("div", "manage-info");
-        info.appendChild(utils.makeEl("span", "manage-title", visit.title));
-        info.appendChild(utils.makeEl("span", "manage-url", visit.url + (visit.visitedAt ? "  ·  " + utils.formatTimestamp(visit.visitedAt) : "")));
+        var row = utils.makeEl("div", "list-item");
+        var info = utils.makeEl("div", "list-info");
+        info.appendChild(utils.makeEl("span", "list-title", visit.title));
+        info.appendChild(utils.makeEl("span", "list-sub", visit.url + (visit.visitedAt ? " · " + utils.formatTimestamp(visit.visitedAt) : "")));
         row.appendChild(info);
 
-        var actions = utils.makeEl("div", "manage-actions");
-        var openBtn = utils.makeEl("button", "button button-primary button-sm", i18n.t("btnOpen"));
+        var actions = utils.makeEl("div", "list-actions");
+        var openBtn = utils.makeEl("button", "btn btn-primary btn-sm", i18n.t("btnOpen"));
         openBtn.type = "button";
-        openBtn.onclick = function () { browser.navigate(visit.url); };
+        openBtn.onclick = function () {
+          closeModal("modal-history");
+          browser.navigate(visit.url);
+        };
         actions.appendChild(openBtn);
 
-        var directBtn = utils.makeEl("button", "button button-secondary button-sm", i18n.t("btnOpenDirect"));
+        var directBtn = utils.makeEl("button", "btn btn-secondary btn-sm", i18n.t("btnOpenDirect"));
         directBtn.type = "button";
-        directBtn.onclick = function () { browser.openDirect(visit.url, visit.title); };
+        directBtn.onclick = function () {
+          closeModal("modal-history");
+          browser.openDirect(visit.url, visit.title);
+        };
         actions.appendChild(directBtn);
 
-        var rmBtn = utils.makeEl("button", "button button-secondary button-sm", i18n.t("btnRemove"));
+        var rmBtn = utils.makeEl("button", "btn btn-secondary btn-sm", i18n.t("btnRemove"));
         rmBtn.type = "button";
         rmBtn.onclick = function () {
           state.history.splice(idx, 1);
           saveState();
-          renderHistory();
-          renderHome();
+          renderHistoryDrawer();
+          renderNewTab();
         };
         actions.appendChild(rmBtn);
 
         row.appendChild(actions);
-        container.appendChild(row);
+        list.appendChild(row);
         shown += 1;
       }(state.history[i], i));
     }
-    if (empty) {
-      utils.toggleClass(empty, "is-hidden", shown > 0);
+    if (empty) { utils.toggleClass(empty, "is-hidden", shown > 0); }
+  }
+
+  function renderCompactDiag() {
+    var box = utils.byId("diag-summary");
+    if (!box) { return; }
+    utils.clearElement(box);
+    var nav = window.navigator || {};
+    var scr = window.screen || {};
+    var rows = [
+      { k: "Viewport / Screen", v: (window.innerWidth || "?") + "x" + (window.innerHeight || "?") + " / " + (scr.width || "?") + "x" + (scr.height || "?") + " (DPR " + (window.devicePixelRatio || 1) + ")" },
+      { k: "Platform / Lang", v: (nav.platform || "?") + " / " + (nav.language || "?") },
+      { k: "localStorage / fetch / Promise", v: (storage.isLocalStorageAvailable() ? "OK" : "NO") + " / " + (typeof window.fetch === "function" ? "OK" : "NO") + " / " + (typeof window.Promise === "function" ? "OK" : "NO") },
+      { k: "MutationObserver", v: typeof window.MutationObserver === "function" ? "Available" : "Not detected" },
+      { k: "ResizeObserver / AbortController", v: (typeof window.ResizeObserver === "function" ? "OK" : "Not used") + " / " + (typeof window.AbortController === "function" ? "OK" : "Not used") },
+      { k: "User-Agent", v: String(nav.userAgent || "").substring(0, 72) }
+    ];
+    var i;
+    for (i = 0; i < rows.length; i += 1) {
+      var r = utils.makeEl("div", "diag-row");
+      r.appendChild(utils.makeEl("span", "diag-key", rows[i].k));
+      r.appendChild(utils.makeEl("span", "diag-val", rows[i].v));
+      box.appendChild(r);
+    }
+    renderCompactRemoteLog();
+  }
+
+  function renderCompactRemoteLog() {
+    var logEl = utils.byId("diag-remote-log");
+    if (!logEl) { return; }
+    utils.clearElement(logEl);
+    var logs = remote.getKeyLog();
+    if (!logs.length) {
+      logEl.appendChild(utils.makeEl("div", "diag-row", "Press any TV remote key to inspect keyCode / key."));
+      return;
+    }
+    var i;
+    for (i = 0; i < logs.length && i < 5; i += 1) {
+      var item = logs[i];
+      var r = utils.makeEl("div", "diag-row");
+      r.appendChild(utils.makeEl("span", "diag-key", item.action));
+      r.appendChild(utils.makeEl("span", "diag-val", item.type + " code=" + item.keyCode + (item.key ? " key=" + item.key : "")));
+      logEl.appendChild(r);
     }
   }
 
-  function openBookmarkModal(bm) {
-    var modal = utils.byId("modal-bookmark");
-    var titleEl = utils.byId("bm-modal-title");
-    var nameInput = utils.byId("bm-input-title");
-    var urlInput = utils.byId("bm-input-url");
-    var errEl = utils.byId("bm-modal-error");
-    if (!modal || !nameInput || !urlInput) {
-      return;
-    }
+  function openBookmarkEdit(bm) {
     editingBookmarkId = bm ? bm.id : "";
-    utils.setText(titleEl, bm ? i18n.t("modalEditBookmark") : i18n.t("modalAddBookmark"));
-    nameInput.value = bm ? bm.title : "";
-    urlInput.value = bm ? bm.url : (browser.getCurrentUrl() || "");
-    utils.setText(errEl, "");
-    utils.removeClass(modal, "is-hidden");
-    remote.pushModal("modal-bookmark", nameInput);
+    utils.setText(utils.byId("bm-edit-title"), bm ? i18n.t("modalEditBookmark") : i18n.t("modalAddBookmark"));
+    utils.byId("bm-edit-name").value = bm ? bm.title : "";
+    utils.byId("bm-edit-url").value = bm ? bm.url : (browser.getCurrentUrl() || "");
+    utils.setText(utils.byId("bm-edit-error"), "");
+    openModal("modal-bookmark-edit", utils.byId("bm-edit-name"));
   }
 
-  function closeBookmarkModal() {
-    var modal = utils.byId("modal-bookmark");
-    if (!modal || utils.hasClass(modal, "is-hidden")) {
-      return;
-    }
-    utils.addClass(modal, "is-hidden");
-    editingBookmarkId = "";
-    remote.popModal("modal-bookmark");
+  function openConfirm(title, body, fn) {
+    confirmCallback = fn;
+    utils.setText(utils.byId("confirm-title"), title || i18n.t("btnConfirm"));
+    utils.setText(utils.byId("confirm-body"), body || "");
+    openModal("modal-confirm", utils.byId("confirm-cancel-btn"));
   }
 
-  function openConfirm(title, body, onConfirm) {
-    var modal = utils.byId("modal-confirm");
-    if (!modal) {
-      return;
-    }
-    confirmCallback = onConfirm;
-    utils.setText(utils.byId("confirm-modal-title"), title || i18n.t("btnConfirm"));
-    utils.setText(utils.byId("confirm-modal-body"), body || "");
-    utils.removeClass(modal, "is-hidden");
-    remote.pushModal("modal-confirm", utils.byId("confirm-cancel-btn"));
-  }
-
-  function closeConfirm() {
-    var modal = utils.byId("modal-confirm");
-    if (!modal || utils.hasClass(modal, "is-hidden")) {
-      return;
-    }
-    utils.addClass(modal, "is-hidden");
-    confirmCallback = null;
-    remote.popModal("modal-confirm");
-  }
-
-  function openQuickMenu() {
-    var modal = utils.byId("modal-menu");
-    if (!modal) {
-      return;
-    }
-    utils.removeClass(modal, "is-hidden");
-    remote.pushModal("modal-menu", modal.querySelector("button"));
-  }
-
-  function closeQuickMenu() {
-    var modal = utils.byId("modal-menu");
-    if (!modal || utils.hasClass(modal, "is-hidden")) {
-      return;
-    }
-    utils.addClass(modal, "is-hidden");
-    remote.popModal("modal-menu");
-  }
-
-  function toggleQuickMenu() {
-    var modal = utils.byId("modal-menu");
-    if (modal && !utils.hasClass(modal, "is-hidden")) {
-      closeQuickMenu();
-    } else {
-      openQuickMenu();
-    }
+  function syncSettingsUI() {
+    if (utils.byId("set-language")) { utils.byId("set-language").value = state.settings.language; }
+    if (utils.byId("set-nav-mode")) { utils.byId("set-nav-mode").value = state.settings.navMode; }
+    if (utils.byId("set-search-engine")) { utils.byId("set-search-engine").value = state.settings.searchEngine; }
+    if (utils.byId("set-kb-mode")) { utils.byId("set-kb-mode").value = state.settings.keyboardMode; }
+    if (utils.byId("set-perf-mode")) { utils.byId("set-perf-mode").value = state.settings.perfMode; }
+    if (utils.byId("set-remote-hud")) { utils.byId("set-remote-hud").value = state.settings.remoteHud ? "on" : "off"; }
   }
 
   function cycleNavMode() {
@@ -472,39 +435,67 @@
     var idx = utils.arrayIndexOf(order, state.settings.navMode);
     state.settings.navMode = order[(idx + 1) % order.length];
     saveState(i18n.t("modeLabel") + ": " + state.settings.navMode);
-    renderHome();
-    browser.syncToolbar();
+    renderModeLabels();
     syncSettingsUI();
   }
 
   function toggleLanguage() {
-    var cur = i18n.getLanguage();
-    var next = cur === "ar" ? "en" : "ar";
+    var next = i18n.getLanguage() === "ar" ? "en" : "ar";
     state.settings.language = next;
     i18n.setLanguage(next);
     saveState(i18n.t("msgSaved"));
-    updateConnectionStatus();
-    renderHome();
-    renderBookmarks();
-    renderHistory();
-    browser.renderTabs();
+    renderNewTab();
     browser.syncToolbar();
     syncSettingsUI();
   }
 
-  function syncSettingsUI() {
-    if (utils.byId("set-language")) { utils.byId("set-language").value = state.settings.language; }
-    if (utils.byId("set-startup")) { utils.byId("set-startup").value = state.settings.startup; }
-    if (utils.byId("set-nav-mode")) { utils.byId("set-nav-mode").value = state.settings.navMode; }
-    if (utils.byId("set-search-engine")) { utils.byId("set-search-engine").value = state.settings.searchEngine; }
-    if (utils.byId("set-kb-mode")) { utils.byId("set-kb-mode").value = state.settings.keyboardMode; }
-    if (utils.byId("set-perf-mode")) { utils.byId("set-perf-mode").value = state.settings.perfMode; }
-    if (utils.byId("set-frame-banner")) { utils.byId("set-frame-banner").value = state.settings.frameBanner ? "on" : "off"; }
-    if (utils.byId("set-remote-hud")) { utils.byId("set-remote-hud").value = state.settings.remoteHud ? "on" : "off"; }
+  function handleBack() {
+    var activeModal = remote.getActiveModalId();
+    if (activeModal === "modal-keyboard") { keyboard.close(); return; }
+    if (activeModal) { closeModal(activeModal); return; }
+
+    if (browser.isChromeHidden()) {
+      browser.setChromeHidden(false);
+      return;
+    }
+
+    if (browser.canGoBack()) {
+      browser.goBack();
+      return;
+    }
+
+    if (!exitHintArmed) {
+      exitHintArmed = true;
+      showToast(i18n.t("msgExitHint"));
+      if (exitHintTimer) { window.clearTimeout(exitHintTimer); }
+      exitHintTimer = window.setTimeout(function () { exitHintArmed = false; }, 4000);
+    }
+  }
+
+  function handleMenu() {
+    var activeModal = remote.getActiveModalId();
+    if (activeModal === "modal-menu") {
+      closeModal("modal-menu");
+      return;
+    }
+    if (browser.isChromeHidden()) {
+      browser.setChromeHidden(false);
+    }
+    renderModeLabels();
+    openModal("modal-menu");
+  }
+
+  function bindAutoKb(inputEl, isUrl, onSubmit) {
+    if (!inputEl) { return; }
+    utils.addListener(inputEl, "click", function () {
+      if (state.settings.keyboardMode === "auto") {
+        keyboard.open(inputEl, { isUrl: isUrl, onSubmit: onSubmit });
+      }
+    }, false);
   }
 
   function exportJson() {
-    var out = utils.byId("settings-export-output");
+    var out = utils.byId("set-export-out");
     var json = JSON.stringify(state, null, 2);
     if (out) {
       out.value = json;
@@ -513,141 +504,36 @@
     try {
       if (window.Blob && window.URL && window.URL.createObjectURL) {
         var blob = new Blob([json], { type: "application/json" });
-        var link = document.createElement("a");
-        link.href = window.URL.createObjectURL(blob);
-        link.download = "hibrowser-backup.json";
-        link.style.display = "none";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        window.setTimeout(function () { window.URL.revokeObjectURL(link.href); }, 1000);
-        setStatus("Backup JSON exported.");
-        return;
+        var a = document.createElement("a");
+        a.href = window.URL.createObjectURL(blob);
+        a.download = "hibrowser-backup.json";
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.setTimeout(function () { window.URL.revokeObjectURL(a.href); }, 1000);
       }
     } catch (err) {}
-    setStatus("Backup JSON is displayed below.");
-  }
-
-  function importJson(file) {
-    if (!file || typeof FileReader !== "function") {
-      setStatus("File import is not supported in this TV browser.");
-      return;
-    }
-    var reader = new FileReader();
-    reader.onload = function () {
-      try {
-        var parsed = JSON.parse(String(reader.result || ""));
-        state = storage.normalize(parsed);
-        applyPerformanceMode();
-        i18n.setLanguage(i18n.resolveLanguage(state.settings.language));
-        remote.setHudEnabled(state.settings.remoteHud);
-        saveState("Backup imported.");
-        renderHome();
-        renderBookmarks();
-        renderHistory();
-        syncSettingsUI();
-      } catch (err) {
-        setStatus("Invalid HiBrowser JSON file.");
-      }
-    };
-    reader.readAsText(file);
-  }
-
-  function handleBack() {
-    var activeModal = remote.getActiveModalId();
-    if (activeModal === "modal-keyboard") { keyboard.close(); return; }
-    if (activeModal === "modal-bookmark") { closeBookmarkModal(); return; }
-    if (activeModal === "modal-confirm") { closeConfirm(); return; }
-    if (activeModal === "modal-menu") { closeQuickMenu(); return; }
-
-    if (currentView === "browser" && browser.canGoBack()) {
-      browser.goBack();
-      return;
-    }
-
-    if (currentView !== "home") {
-      if (viewHistory.length > 0) {
-        showView(viewHistory.pop(), false);
-      } else {
-        showView("home", false);
-      }
-      return;
-    }
-
-    if (!exitHintArmed) {
-      exitHintArmed = true;
-      setStatus(i18n.t("msgExitHint"));
-      if (exitHintTimer) {
-        window.clearTimeout(exitHintTimer);
-      }
-      exitHintTimer = window.setTimeout(function () {
-        exitHintArmed = false;
-      }, 4000);
-    }
-  }
-
-  function bindAutoKeyboard(inputEl, isUrl, onSubmit) {
-    if (!inputEl) {
-      return;
-    }
-    utils.addListener(inputEl, "click", function () {
-      if (state.settings.keyboardMode === "auto") {
-        keyboard.open(inputEl, { isUrl: isUrl, onSubmit: onSubmit });
-      }
-    }, false);
+    showToast("Backup JSON ready.");
   }
 
   function bindEvents() {
-    var navBtns = document.querySelectorAll("[data-nav-view]");
-    var i;
-    for (i = 0; i < navBtns.length; i += 1) {
-      navBtns[i].onclick = function () {
-        var view = this.getAttribute("data-nav-view");
-        closeQuickMenu();
-        showView(view);
-      };
-    }
-
-    // Header actions
-    if (utils.byId("header-lang-btn")) {
-      utils.byId("header-lang-btn").onclick = toggleLanguage;
-    }
-    if (utils.byId("header-menu-btn")) {
-      utils.byId("header-menu-btn").onclick = toggleQuickMenu;
-    }
-
-    // Home screen controls
-    var homeForm = utils.byId("home-search-form");
-    var homeInput = utils.byId("home-search-input");
-    if (homeForm && homeInput) {
-      homeForm.onsubmit = function (event) {
+    // New tab search
+    var ntForm = utils.byId("newtab-form");
+    var ntInput = utils.byId("newtab-input");
+    if (ntForm && ntInput) {
+      ntForm.onsubmit = function (event) {
         utils.preventDefault(event);
-        browser.navigate(homeInput.value);
+        browser.navigate(ntInput.value);
         return false;
       };
-      bindAutoKeyboard(homeInput, false, function (val) {
-        browser.navigate(val);
-      });
+      bindAutoKb(ntInput, false, function (val) { browser.navigate(val); });
     }
-    if (utils.byId("home-kb-btn")) {
-      utils.byId("home-kb-btn").onclick = function () {
-        keyboard.open(homeInput, {
-          isUrl: false,
-          onSubmit: function (val) { browser.navigate(val); }
-        });
-      };
-    }
-    if (utils.byId("home-clear-btn")) {
-      utils.byId("home-clear-btn").onclick = function () {
-        if (homeInput) {
-          homeInput.value = "";
-          remote.applyFocus(homeInput);
-        }
-      };
-    }
-    if (utils.byId("home-google-btn")) {
-      utils.byId("home-google-btn").onclick = function () {
-        var q = homeInput ? utils.trim(homeInput.value) : "";
+    bindAutoKb(utils.byId("address-input"), true, function (val) { browser.navigate(val); });
+
+    if (utils.byId("newtab-google-btn")) {
+      utils.byId("newtab-google-btn").onclick = function () {
+        var q = ntInput ? utils.trim(ntInput.value) : "";
         if (q) {
           browser.openDirect("https://www.google.com/search?q=" + encodeURIComponent(q), "Google: " + q);
         } else {
@@ -655,135 +541,149 @@
         }
       };
     }
-    if (utils.byId("home-mode-btn")) {
-      utils.byId("home-mode-btn").onclick = cycleNavMode;
+    if (utils.byId("newtab-kb-btn")) {
+      utils.byId("newtab-kb-btn").onclick = function () {
+        keyboard.open(ntInput, { isUrl: false, onSubmit: function (val) { browser.navigate(val); } });
+      };
     }
-    if (utils.byId("home-add-bm-btn")) {
-      utils.byId("home-add-bm-btn").onclick = function () { openBookmarkModal(null); };
+    if (utils.byId("newtab-mode-btn")) { utils.byId("newtab-mode-btn").onclick = cycleNavMode; }
+    if (utils.byId("newtab-add-bm")) { utils.byId("newtab-add-bm").onclick = function () { openBookmarkEdit(null); }; }
+    if (utils.byId("newtab-open-bms")) {
+      utils.byId("newtab-open-bms").onclick = function () { renderBookmarksDrawer(); openModal("modal-bookmarks"); };
     }
-
-    // Bookmarks screen
-    if (utils.byId("bm-add-btn")) {
-      utils.byId("bm-add-btn").onclick = function () { openBookmarkModal(null); };
-    }
-    if (utils.byId("bookmarks-filter")) {
-      utils.addListener(utils.byId("bookmarks-filter"), "input", renderBookmarks, false);
-      utils.addListener(utils.byId("bookmarks-filter"), "keyup", renderBookmarks, false);
+    if (utils.byId("newtab-open-history")) {
+      utils.byId("newtab-open-history").onclick = function () { renderHistoryDrawer(); openModal("modal-history"); };
     }
 
-    // Bookmark modal
-    var bmForm = utils.byId("bm-form");
+    // Toolbar buttons opening drawers
+    if (utils.byId("btn-tabs")) {
+      utils.byId("btn-tabs").onclick = function () { renderTabsDrawer(); openModal("modal-tabs"); };
+    }
+    if (utils.byId("btn-menu")) { utils.byId("btn-menu").onclick = handleMenu; }
+
+    // Menu actions
+    if (utils.byId("menu-close-btn")) { utils.byId("menu-close-btn").onclick = function () { closeModal("modal-menu"); }; }
+    if (utils.byId("menu-newtab")) {
+      utils.byId("menu-newtab").onclick = function () { closeModal("modal-menu"); browser.createTab("", i18n.t("tabNewTitle")); };
+    }
+    if (utils.byId("menu-tabs")) {
+      utils.byId("menu-tabs").onclick = function () { closeModal("modal-menu"); renderTabsDrawer(); openModal("modal-tabs"); };
+    }
+    if (utils.byId("menu-bookmarks")) {
+      utils.byId("menu-bookmarks").onclick = function () { closeModal("modal-menu"); renderBookmarksDrawer(); openModal("modal-bookmarks"); };
+    }
+    if (utils.byId("menu-history")) {
+      utils.byId("menu-history").onclick = function () { closeModal("modal-menu"); renderHistoryDrawer(); openModal("modal-history"); };
+    }
+    if (utils.byId("menu-fullscreen")) {
+      utils.byId("menu-fullscreen").onclick = function () { closeModal("modal-menu"); browser.setChromeHidden(true); };
+    }
+    if (utils.byId("menu-direct")) {
+      utils.byId("menu-direct").onclick = function () {
+        closeModal("modal-menu");
+        var u = browser.getCurrentUrl() || utils.byId("address-input").value;
+        var parsed = utils.parseAddressInput(u, state.settings.searchEngine);
+        if (parsed.url) { browser.openDirect(parsed.url, parsed.title); }
+        else { showToast(i18n.t("browserInvalidTitle")); }
+      };
+    }
+    if (utils.byId("menu-mode")) { utils.byId("menu-mode").onclick = cycleNavMode; }
+    if (utils.byId("menu-settings")) {
+      utils.byId("menu-settings").onclick = function () {
+        closeModal("modal-menu");
+        syncSettingsUI();
+        renderCompactDiag();
+        openModal("modal-settings");
+      };
+    }
+    if (utils.byId("menu-lang")) { utils.byId("menu-lang").onclick = function () { toggleLanguage(); closeModal("modal-menu"); }; }
+
+    // Tabs modal
+    if (utils.byId("tabs-close-btn")) { utils.byId("tabs-close-btn").onclick = function () { closeModal("modal-tabs"); }; }
+    if (utils.byId("tabs-add-btn")) {
+      utils.byId("tabs-add-btn").onclick = function () { closeModal("modal-tabs"); browser.createTab("", i18n.t("tabNewTitle")); };
+    }
+
+    // Bookmarks modal
+    if (utils.byId("bms-close-btn")) { utils.byId("bms-close-btn").onclick = function () { closeModal("modal-bookmarks"); }; }
+    if (utils.byId("bms-add-btn")) { utils.byId("bms-add-btn").onclick = function () { openBookmarkEdit(null); }; }
+    if (utils.byId("bms-filter")) {
+      utils.addListener(utils.byId("bms-filter"), "input", renderBookmarksDrawer, false);
+      utils.addListener(utils.byId("bms-filter"), "keyup", renderBookmarksDrawer, false);
+    }
+
+    // Bookmark edit modal
+    var bmForm = utils.byId("bm-edit-form");
     if (bmForm) {
       bmForm.onsubmit = function (event) {
         utils.preventDefault(event);
-        var title = utils.trim(utils.byId("bm-input-title").value);
-        var url = utils.normalizeHttpUrl(utils.byId("bm-input-url").value);
-        var err = utils.byId("bm-modal-error");
+        var name = utils.trim(utils.byId("bm-edit-name").value);
+        var url = utils.normalizeHttpUrl(utils.byId("bm-edit-url").value);
         if (!url) {
-          utils.setText(err, i18n.t("browserInvalidTitle"));
+          utils.setText(utils.byId("bm-edit-error"), i18n.t("browserInvalidTitle"));
           return false;
         }
-        var label = title || utils.getDisplayTitle(url);
+        var label = name || utils.getDisplayTitle(url);
         if (editingBookmarkId) {
-          var k;
-          for (k = 0; k < state.bookmarks.length; k += 1) {
-            if (state.bookmarks[k].id === editingBookmarkId) {
-              state.bookmarks[k].title = label;
-              state.bookmarks[k].url = url;
+          var i;
+          for (i = 0; i < state.bookmarks.length; i += 1) {
+            if (state.bookmarks[i].id === editingBookmarkId) {
+              state.bookmarks[i].title = label;
+              state.bookmarks[i].url = url;
               break;
             }
           }
           saveState(i18n.t("msgBookmarkUpdated"));
         } else {
-          state.bookmarks.unshift({
-            id: utils.createId("bm"),
-            title: label,
-            url: url,
-            createdAt: new Date().getTime()
-          });
+          state.bookmarks.unshift({ id: utils.createId("bm"), title: label, url: url, createdAt: new Date().getTime() });
           state.bookmarks = state.bookmarks.slice(0, MAX_BOOKMARKS);
           saveState(i18n.t("msgBookmarkAdded"));
         }
-        closeBookmarkModal();
-        renderBookmarks();
-        renderHome();
+        editingBookmarkId = "";
+        closeModal("modal-bookmark-edit");
+        renderBookmarksDrawer();
+        renderNewTab();
         browser.syncToolbar();
         return false;
       };
     }
-    if (utils.byId("bm-cancel-btn")) { utils.byId("bm-cancel-btn").onclick = closeBookmarkModal; }
-    if (utils.byId("bm-kb-title")) {
-      utils.byId("bm-kb-title").onclick = function () { keyboard.open(utils.byId("bm-input-title"), { isUrl: false }); };
-    }
-    if (utils.byId("bm-kb-url")) {
-      utils.byId("bm-kb-url").onclick = function () { keyboard.open(utils.byId("bm-input-url"), { isUrl: true }); };
-    }
+    if (utils.byId("bm-edit-cancel")) { utils.byId("bm-edit-cancel").onclick = function () { closeModal("modal-bookmark-edit"); }; }
+    if (utils.byId("bm-kb-name")) { utils.byId("bm-kb-name").onclick = function () { keyboard.open(utils.byId("bm-edit-name"), { isUrl: false }); }; }
+    if (utils.byId("bm-kb-url")) { utils.byId("bm-kb-url").onclick = function () { keyboard.open(utils.byId("bm-edit-url"), { isUrl: true }); }; }
 
-    // Confirm modal
-    if (utils.byId("confirm-cancel-btn")) { utils.byId("confirm-cancel-btn").onclick = closeConfirm; }
-    if (utils.byId("confirm-ok-btn")) {
-      utils.byId("confirm-ok-btn").onclick = function () {
-        var fn = confirmCallback;
-        closeConfirm();
-        if (typeof fn === "function") {
-          fn();
-        }
-      };
+    // History modal
+    if (utils.byId("hist-close-btn")) { utils.byId("hist-close-btn").onclick = function () { closeModal("modal-history"); }; }
+    if (utils.byId("hist-filter")) {
+      utils.addListener(utils.byId("hist-filter"), "input", renderHistoryDrawer, false);
+      utils.addListener(utils.byId("hist-filter"), "keyup", renderHistoryDrawer, false);
     }
-
-    // Quick menu modal
-    if (utils.byId("menu-close-btn")) { utils.byId("menu-close-btn").onclick = closeQuickMenu; }
-    if (utils.byId("menu-lang-btn")) {
-      utils.byId("menu-lang-btn").onclick = function () {
-        toggleLanguage();
-        closeQuickMenu();
-      };
-    }
-    if (utils.byId("menu-mode-btn")) {
-      utils.byId("menu-mode-btn").onclick = function () {
-        cycleNavMode();
-        closeQuickMenu();
-      };
-    }
-
-    // History screen
-    if (utils.byId("history-filter")) {
-      utils.addListener(utils.byId("history-filter"), "input", renderHistory, false);
-      utils.addListener(utils.byId("history-filter"), "keyup", renderHistory, false);
-    }
-    if (utils.byId("history-clear-btn")) {
-      utils.byId("history-clear-btn").onclick = function () {
+    if (utils.byId("hist-clear-btn")) {
+      utils.byId("hist-clear-btn").onclick = function () {
         openConfirm(i18n.t("modalConfirmClearHistory"), i18n.t("modalConfirmClearHistoryBody"), function () {
           state.history = [];
           saveState(i18n.t("msgHistoryCleared"));
-          renderHistory();
-          renderHome();
+          renderHistoryDrawer();
+          renderNewTab();
         });
       };
     }
 
-    // Settings screen
+    // Settings modal
+    if (utils.byId("set-close-btn")) { utils.byId("set-close-btn").onclick = function () { closeModal("modal-settings"); }; }
     if (utils.byId("set-language")) {
       utils.byId("set-language").onchange = function () {
         state.settings.language = this.value;
         i18n.setLanguage(i18n.resolveLanguage(state.settings.language));
-        saveState(i18n.t("msgSaved"));
-        updateConnectionStatus();
-        renderHome();
-      };
-    }
-    if (utils.byId("set-startup")) {
-      utils.byId("set-startup").onchange = function () {
-        state.settings.startup = this.value;
+        renderNewTab();
+        browser.syncToolbar();
         saveState(i18n.t("msgSaved"));
       };
     }
     if (utils.byId("set-nav-mode")) {
       utils.byId("set-nav-mode").onchange = function () {
         state.settings.navMode = this.value;
+        renderModeLabels();
         saveState(i18n.t("msgSaved"));
-        renderHome();
-        browser.syncToolbar();
       };
     }
     if (utils.byId("set-search-engine")) {
@@ -801,13 +701,7 @@
     if (utils.byId("set-perf-mode")) {
       utils.byId("set-perf-mode").onchange = function () {
         state.settings.perfMode = this.value;
-        applyPerformanceMode();
-        saveState(i18n.t("msgSaved"));
-      };
-    }
-    if (utils.byId("set-frame-banner")) {
-      utils.byId("set-frame-banner").onchange = function () {
-        state.settings.frameBanner = this.value === "on";
+        applyPerf();
         saveState(i18n.t("msgSaved"));
       };
     }
@@ -818,52 +712,82 @@
         saveState(i18n.t("msgSaved"));
       };
     }
-    if (utils.byId("settings-export-btn")) { utils.byId("settings-export-btn").onclick = exportJson; }
-    if (utils.byId("settings-import-btn")) {
-      utils.byId("settings-import-btn").onclick = function () {
-        var fileInput = utils.byId("settings-import-file");
-        if (fileInput && fileInput.click) {
-          fileInput.click();
-        }
+    if (utils.byId("diag-refresh-btn")) { utils.byId("diag-refresh-btn").onclick = renderCompactDiag; }
+    if (utils.byId("set-export-btn")) { utils.byId("set-export-btn").onclick = exportJson; }
+    if (utils.byId("set-import-btn")) {
+      utils.byId("set-import-btn").onclick = function () {
+        var f = utils.byId("set-import-file");
+        if (f && f.click) { f.click(); }
       };
     }
-    if (utils.byId("settings-import-file")) {
-      utils.byId("settings-import-file").onchange = function () {
-        if (this.files && this.files.length) {
-          importJson(this.files[0]);
-        }
+    if (utils.byId("set-import-file")) {
+      utils.byId("set-import-file").onchange = function () {
+        if (!this.files || !this.files.length || typeof FileReader !== "function") { return; }
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            state = storage.normalize(JSON.parse(String(reader.result || "")));
+            i18n.setLanguage(i18n.resolveLanguage(state.settings.language));
+            applyPerf();
+            remote.setHudEnabled(state.settings.remoteHud);
+            saveState("Imported.");
+            renderNewTab();
+            syncSettingsUI();
+          } catch (err) {
+            showToast("Invalid JSON file.");
+          }
+        };
+        reader.readAsText(this.files[0]);
         this.value = "";
       };
     }
-    if (utils.byId("settings-reset-btn")) {
-      utils.byId("settings-reset-btn").onclick = function () {
+    if (utils.byId("set-reset-btn")) {
+      utils.byId("set-reset-btn").onclick = function () {
         openConfirm(i18n.t("modalConfirmReset"), i18n.t("modalConfirmResetBody"), function () {
           storage.clear(function () {
             state = storage.defaults();
             state.bookmarks = STARTER_BOOKMARKS.slice(0);
             i18n.setLanguage(i18n.resolveLanguage(state.settings.language));
-            applyPerformanceMode();
+            applyPerf();
             remote.setHudEnabled(false);
             browser.init([], "", browserCallbacks);
             saveState(i18n.t("msgResetDone"));
-            showView("home", false);
+            closeModal("modal-settings");
+            renderNewTab();
           });
         });
       };
     }
 
-    // Online / offline listeners
-    utils.addListener(window, "online", updateConnectionStatus, false);
-    utils.addListener(window, "offline", updateConnectionStatus, false);
+    // Confirm modal
+    if (utils.byId("confirm-cancel-btn")) { utils.byId("confirm-cancel-btn").onclick = function () { closeModal("modal-confirm"); }; }
+    if (utils.byId("confirm-ok-btn")) {
+      utils.byId("confirm-ok-btn").onclick = function () {
+        var fn = confirmCallback;
+        confirmCallback = null;
+        closeModal("modal-confirm");
+        if (typeof fn === "function") { fn(); }
+      };
+    }
+
+    remote.onKeyLog(function () {
+      var m = utils.byId("modal-settings");
+      if (m && !utils.hasClass(m, "is-hidden")) {
+        renderCompactRemoteLog();
+      }
+    });
+
+    utils.addListener(window, "online", updateConnection, false);
+    utils.addListener(window, "offline", updateConnection, false);
   }
 
   var browserCallbacks = {
     getNavMode: function () { return state.settings.navMode; },
     getSearchEngine: function () { return state.settings.searchEngine; },
-    shouldShowFrameBanner: function () { return state.settings.frameBanner !== false; },
     isBookmarked: isBookmarked,
     onToggleBookmark: toggleBookmarkQuick,
-    onVisit: addVisitHistory,
+    onVisit: addHistory,
+    onRenderNewTab: renderNewTab,
     onTabsChange: function (tabState) {
       state.tabs = tabState.tabs;
       state.activeTabId = tabState.activeTabId;
@@ -874,85 +798,52 @@
       state.activeTabId = tabState.activeTabId;
       saveStateSync();
     },
-    cycleNavMode: cycleNavMode,
-    showBrowserView: function () {
-      if (currentView !== "browser") {
-        showView("browser");
-      }
-    },
-    onStatus: setStatus
+    onToast: showToast
   };
 
-  function seedBookmarksIfNeeded() {
-    if (!state.bookmarks.length && !state.history.length && state.version < 2) {
-      state.bookmarks = STARTER_BOOKMARKS.slice(0);
-      state.version = 2;
-      saveState();
-    } else if (!state.bookmarks.length) {
-      // Fresh install
-      state.bookmarks = STARTER_BOOKMARKS.slice(0);
-      saveState();
-    }
-  }
-
-  function start(loadedState, indexedDbAvailable) {
+  function start(loadedState) {
     state = storage.normalize(loadedState);
-    if (loadedState && loadedState.version === undefined) {
-      state.version = 1;
+    if (!state.bookmarks.length) {
+      state.bookmarks = STARTER_BOOKMARKS.slice(0);
+      saveState();
     }
-    seedBookmarksIfNeeded();
 
     i18n.setLanguage(i18n.resolveLanguage(state.settings.language));
-    applyPerformanceMode();
+    applyPerf();
     remote.setHudEnabled(state.settings.remoteHud);
 
     browser.init(state.tabs, state.activeTabId, browserCallbacks);
     browser.bind();
     keyboard.bind();
-    media.bind();
-    diag.bind({
-      getTestResults: function () { return state.testResults || {}; },
-      setTestResult: function (id, status) {
-        state.testResults = state.testResults || {};
-        state.testResults[id] = status;
-        saveState();
-      },
-      toggleHud: function () {
-        state.settings.remoteHud = !state.settings.remoteHud;
-        remote.setHudEnabled(state.settings.remoteHud);
-        syncSettingsUI();
-        saveState();
-      }
-    });
-
     bindEvents();
 
     remote.setHandlers({
       onBack: handleBack,
-      onMenu: toggleQuickMenu,
-      onMediaKey: media.handleMediaKey,
+      onMenu: handleMenu,
       onColorKey: function (color) {
-        if (color === "COLOR_RED") { showView("home"); }
-        else if (color === "COLOR_GREEN") { showView("browser"); }
-        else if (color === "COLOR_YELLOW") { showView("bookmarks"); }
-        else if (color === "COLOR_BLUE") { showView("diagnostics"); }
+        if (color === "COLOR_RED") { browser.goHome(); }
+        else if (color === "COLOR_GREEN") { browser.toggleChrome(); }
+        else if (color === "COLOR_YELLOW") { renderBookmarksDrawer(); openModal("modal-bookmarks"); }
+        else if (color === "COLOR_BLUE") { syncSettingsUI(); renderCompactDiag(); openModal("modal-settings"); }
       }
     });
     remote.bindGlobalEvents();
 
-    updateClock();
-    clockTimer = window.setInterval(updateClock, 30000);
-    updateConnectionStatus();
-    syncSettingsUI();
+    renderNewTab();
+    window.setInterval(updateClock, 30000);
 
-    var initialView = state.settings.startup === "browser" ? "browser" : "home";
-    showView(initialView, false);
-    setStatus(indexedDbAvailable ? "HiBrowser Ready · IndexedDB" : "HiBrowser Ready · LocalStorage");
+    var initialFocus = utils.byId("newtab-input");
+    if (browser.getCurrentUrl()) {
+      initialFocus = utils.byId("address-input");
+    }
+    if (initialFocus) {
+      remote.applyFocus(initialFocus, true);
+    }
   }
 
   if (storage && storage.load) {
     storage.load(start);
   } else {
-    start({}, false);
+    start({});
   }
 }(window, document));
