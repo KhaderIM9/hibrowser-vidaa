@@ -96,7 +96,17 @@
       kbLangEn: "ABC",
       kbLangAr: "عربي",
       kbLangSym: "123/#",
-      kbDone: "Done / Go"
+      kbDone: "Done / Go",
+      btnLite: "Lite / Video",
+      liteTitle: "Lite Video & Reader",
+      litePlaceholder: "Paste video URL (.mp4/.webm/.m3u8) or webpage URL…",
+      litePlayBtn: "Play Video",
+      liteExtractBtn: "Extract Lite",
+      litePlayPause: "Play / Pause",
+      liteVideosFound: "Videos Found",
+      liteReaderTitle: "Lite Page Text",
+      liteReady: "Paste a direct video link (.mp4, .webm, .m3u8, .mp3) for smooth native TV playback, or extract a CORS-enabled webpage without heavy scripts/ads.",
+      liteCorsError: "This website blocks browser extraction (CORS policy). Use Open Directly to give it 100% of the TV's RAM without an iframe, or paste a direct video link (.mp4/.webm/.m3u8) above."
     },
     ar: {
       appName: "HiBrowser",
@@ -190,7 +200,17 @@
       kbLangEn: "ABC",
       kbLangAr: "عربي",
       kbLangSym: "123/#",
-      kbDone: "تم / انتقال"
+      kbDone: "تم / انتقال",
+      btnLite: "فيديو / خفيف",
+      liteTitle: "مشغّل الفيديو والوضع الخفيف",
+      litePlaceholder: "ألصق رابط فيديو (.mp4/.webm/.m3u8) أو رابط صفحة…",
+      litePlayBtn: "تشغيل الفيديو",
+      liteExtractBtn: "استخراج خفيف",
+      litePlayPause: "تشغيل / إيقاف",
+      liteVideosFound: "الفيديوهات المكتشفة",
+      liteReaderTitle: "نص الصفحة الخفيف",
+      liteReady: "ألصق رابط فيديو مباشر (.mp4, .webm, .m3u8, .mp3) لتشغيل سلس عبر مشغل التلفاز الأصلي بدون إعلانات أو ثقل، أو استخرج صفحة تدعم CORS بدون سكربتات.",
+      liteCorsError: "هذا الموقع يمنع الاستخراج المباشر من المتصفح (سياسة CORS). اضغط فتح مباشر ليحصل الموقع على كامل ذاكرة التلفاز بدون إطار، أو ألصق رابط الفيديو المباشر أعلاه."
     }
   };
 

@@ -457,6 +457,126 @@
     };
   }
 
+  function isDirectMediaUrl(value) {
+    var url = trim(value).split("#")[0].split("?")[0];
+    if (!isSafeHttpUrl(url)) {
+      return false;
+    }
+    return /\.(mp4|m4v|webm|ogv|ogg|mp3|m4a|wav|aac|m3u8)$/i.test(url);
+  }
+
+  function resolveRelativeUrl(raw, baseUrl) {
+    var link = trim(raw).replace(/&amp;/gi, "&");
+    if (!link) {
+      return "";
+    }
+    if (/^https?:\/\//i.test(link)) {
+      return isSafeHttpUrl(link) ? link : "";
+    }
+    if (/^\/\//.test(link)) {
+      var proto = String(baseUrl || "").match(/^(https?:)/i);
+      var full = (proto ? proto[1] : "https:") + link;
+      return isSafeHttpUrl(full) ? full : "";
+    }
+    if (/^[a-z][a-z0-9+.-]*:/i.test(link)) {
+      return "";
+    }
+    var originMatch = String(baseUrl || "").match(/^(https?:\/\/[^\/?#]+)([^?#]*)/i);
+    if (!originMatch) {
+      return "";
+    }
+    var origin = originMatch[1];
+    var basePath = originMatch[2] || "/";
+    if (link.charAt(0) === "/") {
+      return isSafeHttpUrl(origin + link) ? origin + link : "";
+    }
+    var dir = basePath.substring(0, basePath.lastIndexOf("/") + 1);
+    var combined = origin + dir + link;
+    return isSafeHttpUrl(combined) ? combined : "";
+  }
+
+  function decodeBasicEntities(text) {
+    return String(text || "")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&quot;/gi, "\"")
+      .replace(/&#39;/gi, "'")
+      .replace(/&#x27;/gi, "'");
+  }
+
+  function extractLiteContent(html, baseUrl) {
+    var raw = String(html || "");
+    var title = "";
+    var videos = [];
+    var seen = {};
+    var textBlocks = [];
+
+    // Extract title
+    var titleMatch = raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    if (titleMatch && titleMatch[1]) {
+      title = trim(decodeBasicEntities(titleMatch[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " "))).substring(0, 100);
+    }
+
+    // Collect direct media URLs from src/href attributes and quoted strings BEFORE stripping tags
+    function addVideo(rawUrl, labelHint) {
+      var resolved = resolveRelativeUrl(rawUrl, baseUrl);
+      if (!resolved || seen[resolved] || videos.length >= 25) {
+        return;
+      }
+      seen[resolved] = true;
+      var cleanName = labelHint || resolved.split("?")[0].split("/").pop() || getDisplayTitle(resolved);
+      cleanName = trim(cleanName).substring(0, 60);
+      videos.push({
+        url: resolved,
+        label: cleanName
+      });
+    }
+
+    var attrRe = /(?:src|href|data-src|data-video)\s*=\s*["']([^"']+\.(?:mp4|m4v|webm|ogv|ogg|mp3|m4a|wav|m3u8)(?:\?[^"']*)?)["']/gi;
+    var match;
+    while ((match = attrRe.exec(raw)) !== null) {
+      addVideo(match[1], "");
+    }
+
+    var quotedRe = /["'](https?:\/\/[^"'\s<>]+\.(?:mp4|m4v|webm|m3u8)(?:\?[^"'\s<>]*)?)["']/gi;
+    while ((match = quotedRe.exec(raw)) !== null) {
+      addVideo(match[1], "");
+    }
+
+    // Strip scripts, styles, comments, SVG, noscript, iframe, head for low-RAM Lite text mode
+    var cleaned = raw
+      .replace(/<!--[\s\S]*?-->/g, " ")
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<svg[\s\S]*?<\/svg>/gi, " ")
+      .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
+      .replace(/<iframe[\s\S]*?<\/iframe>/gi, " ")
+      .replace(/<head[\s\S]*?<\/head>/gi, " ")
+      .replace(/<nav[\s\S]*?<\/nav>/gi, " ")
+      .replace(/<footer[\s\S]*?<\/footer>/gi, " ");
+
+    // Extract clean headings & paragraphs (capped at 25 blocks to keep TV RAM ultra-low)
+    var blockRe = /<(h1|h2|h3|p|li)[^>]*>([\s\S]*?)<\/\1>/gi;
+    while ((match = blockRe.exec(cleaned)) !== null && textBlocks.length < 25) {
+      var tag = match[1].toLowerCase();
+      var txt = trim(decodeBasicEntities(match[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")));
+      if (txt.length >= (tag === "h1" || tag === "h2" ? 3 : 28)) {
+        textBlocks.push({
+          tag: tag,
+          text: txt.substring(0, 420)
+        });
+      }
+    }
+
+    return {
+      title: title || getDisplayTitle(baseUrl),
+      videos: videos,
+      textBlocks: textBlocks
+    };
+  }
+
   return {
     SEARCH_ENGINES: SEARCH_ENGINES,
     KNOWN_FRAME_BLOCKERS: KNOWN_FRAME_BLOCKERS,
@@ -494,6 +614,9 @@
     isSearchUrl: isSearchUrl,
     parseAddressInput: parseAddressInput,
     isArabicText: isArabicText,
-    sanitizeBookmark: sanitizeBookmark
+    sanitizeBookmark: sanitizeBookmark,
+    isDirectMediaUrl: isDirectMediaUrl,
+    resolveRelativeUrl: resolveRelativeUrl,
+    extractLiteContent: extractLiteContent
   };
 }));

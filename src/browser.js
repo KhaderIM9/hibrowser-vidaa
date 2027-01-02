@@ -388,6 +388,14 @@
       return false;
     }
 
+    if (parsed.type === "url" && utils.isDirectMediaUrl(parsed.url) && callbacks.onOpenMedia) {
+      if (callbacks.onVisit) {
+        callbacks.onVisit(parsed.url, parsed.title);
+      }
+      callbacks.onOpenMedia(parsed.url, true);
+      return true;
+    }
+
     var mode = getEffectiveMode(opts.forceMode, parsed);
     if (mode === "direct") {
       openDirect(parsed.url, parsed.title);

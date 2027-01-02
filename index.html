@@ -35,6 +35,7 @@
       </form>
 
       <div class="chrome-actions">
+        <button class="chrome-btn" id="btn-lite" type="button" data-i18n-aria="btnLite" title="Lite / Video">&#9654;</button>
         <button class="chrome-btn" id="btn-kb" type="button" data-i18n-aria="btnKeyboard" title="Keyboard">⌨</button>
         <button class="chrome-btn" id="btn-bookmark" type="button" data-i18n-aria="btnBookmark" title="Bookmark">☆</button>
         <button class="chrome-btn chrome-btn-tabs" id="btn-tabs" type="button" title="Tabs"><span id="tabs-count">1</span></button>
@@ -162,6 +163,7 @@
         <button class="btn btn-secondary menu-tile" id="menu-history" type="button" data-i18n="navHistory">History</button>
         <button class="btn btn-secondary menu-tile" id="menu-fullscreen" type="button" data-i18n="btnHideBar">Hide Bar</button>
         <button class="btn btn-secondary menu-tile" id="menu-direct" type="button" data-i18n="btnOpenDirect">Open Directly</button>
+        <button class="btn btn-secondary menu-tile" id="menu-lite" type="button" data-i18n="btnLite">Lite / Video</button>
         <button class="btn btn-secondary menu-tile" id="menu-mode" type="button">Mode: Smart</button>
         <button class="btn btn-secondary menu-tile" id="menu-settings" type="button" data-i18n="navSettings">Settings &amp; Info</button>
         <button class="btn btn-primary menu-tile" id="menu-lang" type="button" data-i18n="langToggle">عربي</button>
@@ -330,6 +332,52 @@
       <div class="modal-actions">
         <button class="btn btn-danger" id="confirm-ok-btn" type="button" data-i18n="btnConfirm">Confirm</button>
         <button class="btn btn-secondary" id="confirm-cancel-btn" type="button" data-i18n="btnCancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Ultra-Light Native Video Player & Lite Page Extractor -->
+  <div class="modal-backdrop is-hidden" id="modal-lite">
+    <div class="modal-card modal-xl">
+      <div class="modal-head">
+        <h2 data-i18n="liteTitle">Lite Video &amp; Reader</h2>
+        <button class="btn btn-secondary btn-sm" id="lite-close-btn" type="button" data-i18n="btnClose">Close</button>
+        <div class="clearfix"></div>
+      </div>
+
+      <form class="lite-form" id="lite-form">
+        <input id="lite-url-input" class="modal-filter" type="text" dir="ltr" autocomplete="off"
+          data-i18n-placeholder="litePlaceholder"
+          placeholder="Paste video URL (.mp4/.webm/.m3u8) or webpage URL…">
+        <div class="lite-form-btns">
+          <button class="btn btn-primary btn-sm" id="lite-play-btn" type="button" data-i18n="litePlayBtn">Play Video</button>
+          <button class="btn btn-secondary btn-sm" id="lite-extract-btn" type="submit" data-i18n="liteExtractBtn">Extract Lite</button>
+          <button class="btn btn-secondary btn-sm" id="lite-kb-btn" type="button" data-i18n="btnKeyboard">Keyboard</button>
+          <button class="btn btn-secondary btn-sm" id="lite-direct-btn" type="button" data-i18n="btnOpenDirect">Open Directly</button>
+        </div>
+      </form>
+
+      <p class="lite-status" id="lite-status" data-i18n="liteReady">Paste a direct video link (.mp4, .webm, .m3u8, .mp3) for smooth native TV playback, or extract a CORS-enabled webpage without heavy scripts/ads.</p>
+
+      <div class="lite-player-wrap is-hidden" id="lite-player-wrap">
+        <video id="lite-video" class="lite-video" controls="controls" preload="metadata"></video>
+        <div class="lite-controls">
+          <button class="btn btn-secondary btn-sm" id="lite-rw-btn" type="button">&#8722;10s</button>
+          <button class="btn btn-primary btn-sm" id="lite-pp-btn" type="button" data-i18n="litePlayPause">Play / Pause</button>
+          <button class="btn btn-secondary btn-sm" id="lite-ff-btn" type="button">+10s</button>
+          <button class="btn btn-secondary btn-sm" id="lite-stop-btn" type="button" data-i18n="btnStop">Stop</button>
+          <button class="btn btn-secondary btn-sm" id="lite-fs-btn" type="button" data-i18n="btnFullscreen">Full Screen</button>
+        </div>
+      </div>
+
+      <div class="is-hidden" id="lite-videos-section">
+        <h3 class="lite-section-title" data-i18n="liteVideosFound">Videos Found</h3>
+        <div class="modal-list" id="lite-videos-list"></div>
+      </div>
+
+      <div class="is-hidden" id="lite-reader-section">
+        <h3 class="lite-section-title" id="lite-reader-heading" data-i18n="liteReaderTitle">Lite Page Text</h3>
+        <div class="lite-reader" id="lite-reader-content"></div>
       </div>
     </div>
   </div>

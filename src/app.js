@@ -362,6 +362,199 @@
     if (empty) { utils.toggleClass(empty, "is-hidden", shown > 0); }
   }
 
+  var liteXhr = null;
+
+  function setLiteStatus(msg) {
+    utils.setText(utils.byId("lite-status"), msg || "");
+  }
+
+  function stopLiteVideo() {
+    var v = utils.byId("lite-video");
+    if (v) {
+      try {
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+      } catch (err) {}
+    }
+    var wrap = utils.byId("lite-player-wrap");
+    if (wrap) {
+      utils.addClass(wrap, "is-hidden");
+    }
+  }
+
+  function playLiteVideo(rawUrl) {
+    var url = utils.normalizeHttpUrl(rawUrl);
+    var v = utils.byId("lite-video");
+    var wrap = utils.byId("lite-player-wrap");
+    if (!url || !v || !wrap) {
+      setLiteStatus(i18n.t("browserInvalidTitle"));
+      return;
+    }
+    utils.byId("lite-url-input").value = url;
+    utils.removeClass(wrap, "is-hidden");
+    v.src = url;
+    try { v.load(); } catch (err) {}
+    setLiteStatus("Loading native HTML5 video: " + utils.getDisplayTitle(url));
+    try {
+      var res = v.play();
+      if (res && typeof res.catch === "function") {
+        res.catch(function () {
+          setLiteStatus("Ready. Press Play / Pause on your TV remote.");
+        });
+      }
+    } catch (err2) {}
+    addHistory(url, utils.getDisplayTitle(url));
+  }
+
+  function renderLiteResults(data, sourceUrl) {
+    var vSec = utils.byId("lite-videos-section");
+    var vList = utils.byId("lite-videos-list");
+    var rSec = utils.byId("lite-reader-section");
+    var rHeading = utils.byId("lite-reader-heading");
+    var rBody = utils.byId("lite-reader-content");
+    var i;
+
+    utils.clearElement(vList);
+    if (data.videos && data.videos.length > 0) {
+      utils.removeClass(vSec, "is-hidden");
+      for (i = 0; i < data.videos.length; i += 1) {
+        (function (vid) {
+          var row = utils.makeEl("div", "list-item");
+          var info = utils.makeEl("div", "list-info");
+          info.appendChild(utils.makeEl("span", "list-title", vid.label));
+          info.appendChild(utils.makeEl("span", "list-sub", vid.url));
+          row.appendChild(info);
+          var actions = utils.makeEl("div", "list-actions");
+          var pBtn = utils.makeEl("button", "btn btn-primary btn-sm", i18n.t("litePlayBtn"));
+          pBtn.type = "button";
+          pBtn.onclick = function () { playLiteVideo(vid.url); };
+          actions.appendChild(pBtn);
+          row.appendChild(actions);
+          vList.appendChild(row);
+        }(data.videos[i]));
+      }
+    } else {
+      utils.addClass(vSec, "is-hidden");
+    }
+
+    utils.clearElement(rBody);
+    if (data.textBlocks && data.textBlocks.length > 0) {
+      utils.removeClass(rSec, "is-hidden");
+      utils.setText(rHeading, data.title || utils.getDisplayTitle(sourceUrl));
+      for (i = 0; i < data.textBlocks.length; i += 1) {
+        var blk = data.textBlocks[i];
+        var cls = (blk.tag === "h1" || blk.tag === "h2" || blk.tag === "h3") ? "lite-reader-h" : "lite-reader-p";
+        var node = utils.makeEl("div", cls, blk.text);
+        if (utils.isArabicText(blk.text)) {
+          node.setAttribute("dir", "rtl");
+        }
+        rBody.appendChild(node);
+      }
+    } else {
+      utils.addClass(rSec, "is-hidden");
+    }
+  }
+
+  function extractLitePage(rawUrl) {
+    var url = utils.normalizeHttpUrl(rawUrl);
+    if (!url) {
+      setLiteStatus(i18n.t("browserInvalidTitle"));
+      return;
+    }
+    if (utils.isDirectMediaUrl(url)) {
+      playLiteVideo(url);
+      return;
+    }
+    if (liteXhr && liteXhr.readyState !== 4) {
+      try { liteXhr.abort(); } catch (err) {}
+    }
+    if (typeof XMLHttpRequest !== "function") {
+      setLiteStatus(i18n.t("liteCorsError"));
+      return;
+    }
+    setLiteStatus("Extracting lightweight text & video links…");
+    var xhr = new XMLHttpRequest();
+    liteXhr = xhr;
+    try {
+      xhr.open("GET", url, true);
+      xhr.timeout = 12000;
+      xhr.onreadystatechange = function () {
+        if (xhr !== liteXhr || xhr.readyState !== 4) {
+          return;
+        }
+        if (xhr.status < 200 || xhr.status >= 300 || !xhr.responseText) {
+          setLiteStatus(i18n.t("liteCorsError"));
+          return;
+        }
+        var extracted = utils.extractLiteContent(xhr.responseText, url);
+        renderLiteResults(extracted, url);
+        setLiteStatus("Extracted " + extracted.videos.length + " video(s), " + extracted.textBlocks.length + " text block(s).");
+      };
+      xhr.onerror = function () {
+        if (xhr === liteXhr) {
+          setLiteStatus(i18n.t("liteCorsError"));
+        }
+      };
+      xhr.ontimeout = function () {
+        if (xhr === liteXhr) {
+          setLiteStatus(i18n.t("liteCorsError"));
+        }
+      };
+      xhr.send(null);
+    } catch (err2) {
+      setLiteStatus(i18n.t("liteCorsError"));
+    }
+  }
+
+  function openLiteModal(initialUrl, autoPlay) {
+    var input = utils.byId("lite-url-input");
+    var url = initialUrl || browser.getCurrentUrl() || "";
+    if (input) {
+      input.value = url;
+    }
+    openModal("modal-lite", input);
+    if (url && autoPlay && utils.isDirectMediaUrl(url)) {
+      playLiteVideo(url);
+    } else if (!url) {
+      setLiteStatus(i18n.t("liteReady"));
+    }
+  }
+
+  function closeLiteModal() {
+    if (liteXhr && liteXhr.readyState !== 4) {
+      try { liteXhr.abort(); } catch (err) {}
+    }
+    stopLiteVideo();
+    closeModal("modal-lite");
+  }
+
+  function handleLiteMediaKey(action) {
+    if (remote.getActiveModalId() !== "modal-lite") {
+      return false;
+    }
+    var v = utils.byId("lite-video");
+    if (!v || !v.getAttribute("src")) {
+      return false;
+    }
+    if (action === "PLAY_PAUSE") {
+      if (v.paused) { try { v.play(); } catch (e) {} } else { v.pause(); }
+      return true;
+    }
+    if (action === "PLAY") { try { v.play(); } catch (e) {} return true; }
+    if (action === "PAUSE") { v.pause(); return true; }
+    if (action === "STOP") { stopLiteVideo(); return true; }
+    if (action === "REWIND") {
+      try { v.currentTime = Math.max(0, (v.currentTime || 0) - 10); } catch (e) {}
+      return true;
+    }
+    if (action === "FAST_FORWARD") {
+      try { v.currentTime = (v.currentTime || 0) + 10; } catch (e) {}
+      return true;
+    }
+    return false;
+  }
+
   function openBookmarkEdit(bm) {
     editingBookmarkId = bm ? bm.id : "";
     utils.setText(utils.byId("bm-edit-title"), bm ? i18n.t("modalEditBookmark") : i18n.t("modalAddBookmark"));
@@ -409,6 +602,7 @@
   function handleBack() {
     var activeModal = remote.getActiveModalId();
     if (activeModal === "modal-keyboard") { keyboard.close(); return; }
+    if (activeModal === "modal-lite") { closeLiteModal(); return; }
     if (activeModal) { closeModal(activeModal); return; }
 
     if (browser.isChromeHidden()) {
@@ -532,10 +726,81 @@
     }
 
     // Toolbar buttons opening drawers
+    if (utils.byId("btn-lite")) {
+      utils.byId("btn-lite").onclick = function () { openLiteModal("", false); };
+    }
     if (utils.byId("btn-tabs")) {
       utils.byId("btn-tabs").onclick = function () { renderTabsDrawer(); openModal("modal-tabs"); };
     }
     if (utils.byId("btn-menu")) { utils.byId("btn-menu").onclick = handleMenu; }
+
+    // Lite Video & Reader modal controls
+    if (utils.byId("lite-close-btn")) { utils.byId("lite-close-btn").onclick = closeLiteModal; }
+    if (utils.byId("lite-form")) {
+      utils.byId("lite-form").onsubmit = function (event) {
+        utils.preventDefault(event);
+        extractLitePage(utils.byId("lite-url-input").value);
+        return false;
+      };
+    }
+    if (utils.byId("lite-play-btn")) {
+      utils.byId("lite-play-btn").onclick = function () {
+        playLiteVideo(utils.byId("lite-url-input").value);
+      };
+    }
+    if (utils.byId("lite-kb-btn")) {
+      utils.byId("lite-kb-btn").onclick = function () {
+        keyboard.open(utils.byId("lite-url-input"), { isUrl: true });
+      };
+    }
+    if (utils.byId("lite-direct-btn")) {
+      utils.byId("lite-direct-btn").onclick = function () {
+        var u = utils.byId("lite-url-input").value || browser.getCurrentUrl();
+        var parsed = utils.parseAddressInput(u, state.settings.searchEngine);
+        if (parsed.url) {
+          closeLiteModal();
+          browser.openDirect(parsed.url, parsed.title);
+        }
+      };
+    }
+    if (utils.byId("lite-rw-btn")) {
+      utils.byId("lite-rw-btn").onclick = function () { handleLiteMediaKey("REWIND"); };
+    }
+    if (utils.byId("lite-pp-btn")) {
+      utils.byId("lite-pp-btn").onclick = function () { handleLiteMediaKey("PLAY_PAUSE"); };
+    }
+    if (utils.byId("lite-ff-btn")) {
+      utils.byId("lite-ff-btn").onclick = function () { handleLiteMediaKey("FAST_FORWARD"); };
+    }
+    if (utils.byId("lite-stop-btn")) {
+      utils.byId("lite-stop-btn").onclick = stopLiteVideo;
+    }
+    if (utils.byId("lite-fs-btn")) {
+      utils.byId("lite-fs-btn").onclick = function () {
+        var v = utils.byId("lite-video");
+        var req = v && (v.requestFullscreen || v.webkitRequestFullscreen || v.webkitEnterFullscreen);
+        if (req) {
+          try { req.call(v); } catch (e) {}
+        } else {
+          showToast("Fullscreen unavailable on this video element.");
+        }
+      };
+    }
+    var liteVid = utils.byId("lite-video");
+    if (liteVid) {
+      liteVid.onerror = function () {
+        setLiteStatus("Playback error: unsupported codec, network failure, or CORS restriction on this TV.");
+      };
+      liteVid.onloadedmetadata = function () {
+        setLiteStatus("Video ready (" + Math.round(liteVid.videoWidth || 0) + "x" + Math.round(liteVid.videoHeight || 0) + ").");
+      };
+    }
+    if (utils.byId("menu-lite")) {
+      utils.byId("menu-lite").onclick = function () {
+        closeModal("modal-menu");
+        openLiteModal("", false);
+      };
+    }
 
     // Menu actions
     if (utils.byId("menu-close-btn")) { utils.byId("menu-close-btn").onclick = function () { closeModal("modal-menu"); }; }
@@ -755,6 +1020,7 @@
     onToggleBookmark: toggleBookmarkQuick,
     onVisit: addHistory,
     onRenderNewTab: renderNewTab,
+    onOpenMedia: openLiteModal,
     onTabsChange: function (tabState) {
       state.tabs = tabState.tabs;
       state.activeTabId = tabState.activeTabId;
@@ -787,6 +1053,7 @@
     remote.setHandlers({
       onBack: handleBack,
       onMenu: handleMenu,
+      onMediaKey: handleLiteMediaKey,
       onColorKey: function (color) {
         if (color === "COLOR_RED") { browser.goHome(); }
         else if (color === "COLOR_GREEN") { browser.toggleChrome(); }
