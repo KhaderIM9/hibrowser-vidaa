@@ -16,7 +16,7 @@
 
   function defaults() {
     return {
-      version: 1,
+      version: 2,
       sources: [],
       bookmarks: [],
       history: [],
@@ -24,7 +24,20 @@
       watchHistory: [],
       playlists: {},
       progress: {},
-      settings: { startup: "home", subtitles: "" }
+      tabs: [],
+      activeTabId: "",
+      testResults: {},
+      settings: {
+        startup: "home",
+        subtitles: "",
+        language: "auto",
+        navMode: "smart",
+        searchEngine: "google",
+        keyboardMode: "button",
+        perfMode: "standard",
+        frameBanner: true,
+        remoteHud: false
+      }
     };
   }
 
@@ -45,19 +58,61 @@
     state.watchHistory = arrayOrEmpty(value.watchHistory, 100);
     state.playlists = value.playlists && typeof value.playlists === "object" ? value.playlists : {};
     state.progress = value.progress && typeof value.progress === "object" ? value.progress : {};
+    state.tabs = arrayOrEmpty(value.tabs, 6);
+    state.activeTabId = typeof value.activeTabId === "string" ? value.activeTabId : "";
+    state.testResults = value.testResults && typeof value.testResults === "object" ? value.testResults : {};
     if (value.settings && typeof value.settings === "object") {
-      if (value.settings.startup === "browser" || value.settings.startup === "iptv") {
-        state.settings.startup = value.settings.startup;
+      var s = value.settings;
+      if (s.startup === "browser" || s.startup === "iptv" || s.startup === "media" || s.startup === "home") {
+        state.settings.startup = s.startup;
       }
-      if (typeof value.settings.subtitles === "string") {
-        state.settings.subtitles = value.settings.subtitles;
+      if (typeof s.subtitles === "string") {
+        state.settings.subtitles = s.subtitles;
+      }
+      if (s.language === "ar" || s.language === "en" || s.language === "auto") {
+        state.settings.language = s.language;
+      }
+      if (s.navMode === "smart" || s.navMode === "direct" || s.navMode === "frame") {
+        state.settings.navMode = s.navMode;
+      }
+      if (s.searchEngine === "google" || s.searchEngine === "duckduckgo" || s.searchEngine === "bing") {
+        state.settings.searchEngine = s.searchEngine;
+      }
+      if (s.keyboardMode === "auto" || s.keyboardMode === "button") {
+        state.settings.keyboardMode = s.keyboardMode;
+      }
+      if (s.perfMode === "ultra" || s.perfMode === "standard") {
+        state.settings.perfMode = s.perfMode;
+      }
+      if (typeof s.frameBanner === "boolean") {
+        state.settings.frameBanner = s.frameBanner;
+      }
+      if (typeof s.remoteHud === "boolean") {
+        state.settings.remoteHud = s.remoteHud;
       }
     }
     return state;
   }
 
+  function isLocalStorageAvailable() {
+    try {
+      if (!root.localStorage) {
+        return false;
+      }
+      var testKey = "__hibrowser_test__";
+      root.localStorage.setItem(testKey, "1");
+      root.localStorage.removeItem(testKey);
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
   function readLocal() {
     try {
+      if (!root.localStorage) {
+        return defaults();
+      }
       var stored = root.localStorage.getItem(LOCAL_KEY);
       return stored ? normalize(JSON.parse(stored)) : defaults();
     } catch (error) {
@@ -67,6 +122,9 @@
 
   function writeLocal(state) {
     try {
+      if (!root.localStorage) {
+        return false;
+      }
       root.localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
       return true;
     } catch (error) {
@@ -184,11 +242,17 @@
     });
   }
 
+  function saveSync(value) {
+    return writeLocal(normalize(value));
+  }
+
   function clear(callback) {
     var localCleared = false;
     try {
-      root.localStorage.removeItem(LOCAL_KEY);
-      localCleared = true;
+      if (root.localStorage) {
+        root.localStorage.removeItem(LOCAL_KEY);
+        localCleared = true;
+      }
     } catch (error) {
       localCleared = false;
     }
@@ -221,10 +285,13 @@
   }
 
   return {
+    LOCAL_KEY: LOCAL_KEY,
     defaults: defaults,
     normalize: normalize,
+    isLocalStorageAvailable: isLocalStorageAvailable,
     load: load,
     save: save,
+    saveSync: saveSync,
     clear: clear
   };
 }));

@@ -1,71 +1,80 @@
-# HiBrowser
+# HiBrowser — Smart TV Web Browser
 
-HiBrowser is a remote-friendly Smart TV media interface hosted as a static website. **When launched from VIDAA's Debug URL field, it runs inside the TV's existing browser engine. It is not an independent browser, a native VIDAA application, or a replacement for the system browser.**
+A lightweight, high-contrast, remote-first web browser built specifically for **Hisense Smart TVs running VIDAA OS** (`AppleWebKit 534.46` / `Linux armv7l` / `1920×1080` / Arabic & English).
 
-## VIDAA rendering-engine research
+**Live URL (GitHub Pages):** <https://khaderim9.github.io/hibrowser-vidaa/>
 
-The Debug URL route loads a web document; the document itself cannot install or execute a native WebView/Chromium runtime. Android's `android.webkit.WebView` is an Android SDK API and is not an integration path for VIDAA. VIDAA's official [Partner Support page](https://www.vidaa.com/partner-support/) says the area is partner-only, and its [new-app onboarding instructions](https://vidaasupport.freshdesk.com/support/solutions/articles/80001216175-new-app-partner-onboarding) require submitting partner information for review before VIDAA provides next steps. VIDAA's [privacy policy](https://www.vidaa.com/privacy-policy-2026/) describes Partner Portal access as invite-only. The public materials reviewed did not confirm an in-process WebView API for a URL-launched page. This is evidence that a native route exists behind VIDAA's partner process, not proof that no private SDK can provide an engine.
+## Key Features
 
-An HTML `<iframe>` creates a nested browsing context, not a separately bundled rendering engine. A destination can forbid framing with `X-Frame-Options` or CSP `frame-ancestors`; a static app cannot override those response policies. A custom HTML/CSS/JavaScript renderer would not provide the compatibility of a real browser engine and is not a viable way to render arbitrary modern websites on this TV.
+- **Real Dual-Mode Web Browsing (`Smart` / `Direct` / `Frame`)**
+  - **Smart** *(default)*: Opens search queries and frame-blocking sites directly in VIDAA's full native browser engine while previewing embeddable pages inside HiBrowser's toolbar shell.
+  - **Direct**: Unblocked full-engine navigation (`window.location.href`) for Google, YouTube, logins, and arbitrary HTTPS sites, synchronously saving tabs and history so TV Remote **Back** returns seamlessly.
+  - **Frame**: Embedded viewport with tab bar, Back/Forward, Reload, Stop, loading progress bar, and one-click **Open Directly** recovery on timeout or `X-Frame-Options` restrictions.
+  - **Zero proxy**: Never proxies traffic or attempts to bypass site authentication/security.
+- **TV Remote-Control Engine (`src/remote.js`)**
+  - Complete spatial 2D arrow navigation with high-contrast `.tv-focus` ring.
+  - Centralized `keydown`/`keyup` handling (`keyCode`, `which`, `event.key`) supporting VIDAA (`461`), Tizen (`10009`), standard arrows, OK/Enter, Back, Menu, color keys, and media keys.
+  - Focus memory per screen, focus trapping inside modals, and a live **Remote Key Event Monitor** + toggleable corner **Key HUD**.
+- **Multi-Tab Interface**: Open up to 6 tabs (single active `<iframe>` in DOM to conserve TV RAM).
+- **Smart Address & Search Bar**: Automatic domain vs. search query detection, auto-HTTPS, IPv4/localhost support, dangerous-scheme filtering, and Google/DuckDuckGo/Bing shortcuts.
+- **Built-in Bilingual On-Screen TV Keyboard**: English (`ABC` + Shift), Arabic (`عربي`), and Numbers/URL quick keys (`https://`, `www.`, `.com`, `.eg`, etc.).
+- **Arabic (RTL) & English (LTR)**: Auto-detects TV language with instant header toggle.
+- **Bookmarks & History**: Add, **edit/rename**, filter, open, remove, and clear using TV-friendly dialogs with bounded `localStorage` + IndexedDB persistence and JSON import/export.
+- **HTML5 Video & Audio Lab**: Real `canPlayType()` capability detection (MP4/H.264, WebM, OGG, MP3, AAC, WAV, HLS/DASH MIME), direct stream player with decoded errors, and the preserved optional M3U/JSON/XML playlist loader.
+- **Diagnostics & Compatibility Screen**: Live User-Agent, WebKit version, JS APIs, CSS features (honest CSS Grid & `--var` detection), Smart TV API detection, remote key log, interactive 20-test checklist, and JSON report export.
+- **Ultra-Light Performance Mode**: Disables CSS transitions and transforms for resource-constrained TV hardware.
 
-Accordingly, HiBrowser only offers a clearly labeled **embedded website preview** for pages that allow framing. It does not navigate the top-level page to a website, open popups, or hand blocked pages to another browser. A page that refuses embedding is unsupported in this route. This is intentionally not described as an independent browser.
+## Strict Compatibility
 
-To meet the independent-engine requirement, the technically valid next route is to request VIDAA partner onboarding, obtain its SDK/package tools, and get written confirmation of an in-process WebView or supported engine extension for the H58A6100IL/VIDAA U2.5. Then build and install a native VIDAA package and test it on the target TV. Those partner credentials, signing tools, SDK, and device-level test access are not available in this repository session, so I cannot safely produce or claim a native build here. If VIDAA does not provide that capability for U2.5, the requirement needs a platform that officially supports an embedded engine, such as an Android TV application using Android WebView. A URL entered in the VIDAA browser's Debug section cannot provide that native capability by itself.
+- **100% Pure ES5 JavaScript** — zero frameworks, zero bundlers, zero external CDN dependencies.
+- **AppleWebKit 534.46-Safe CSS** — zero CSS Grid, zero CSS custom properties (`var(--x)`), zero flex `gap`, zero `backdrop-filter`.
+- Automatically enforced by `tests/es5-check.test.js`.
 
-References:
+## Project Structure
 
-- [VIDAA public site](https://www.vidaa.com/) and [partner portal](https://www.vidaa.com/login/)
-- [Android WebView API](https://developer.android.com/reference/android/webkit/WebView)
-- [MDN: iframe](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe)
-- [MDN: X-Frame-Options](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options)
-
-No model-specific CPU/RAM limits or physical VIDAA U2.5 browser behavior were verified. A second native rendering engine would also need to be measured on the actual TV rather than assumed to improve performance.
-
-## Open HiBrowser on VIDAA
-
-The published site is <https://khaderim9.github.io/hibrowser-vidaa/>. On a Hisense H58A6100IL with VIDAA U2.5:
-
-1. Open the TV's built-in browser and its **Debug** section.
-2. Set the app name to `HiBrowser` and the app URL to `https://khaderim9.github.io/hibrowser-vidaa/`.
-3. Save and launch it. This launches the website in the existing VIDAA browser; it does not install a separate browser engine.
-
-## Current features
-
-- Home, Discover/Search, Movies, Series, Live TV, IPTV, Browser, My Sources, Favorites, and Settings screens.
-- TV-remote navigation, visible focus states, and a search screen with an on-screen keyboard.
-- Saved website and playlist sources, bookmarks, browsing history, favorites, and JSON configuration import/export.
-- A limited iframe preview, address bar, reload, back/forward controls, and a loading timeout message. Cross-origin page internals and HTTP responses cannot be inspected by the parent app.
-- Local M3U/M3U8, JSON, or XML playlist file import, or remote playlist fetch when the server permits browser access. Playlist input is limited to 1 MB and the displayed list to 200 entries.
-- A native HTML5 video player with play/pause, seeking, volume, fullscreen where supported, optional WebVTT subtitles, and saved playback position.
-- IndexedDB storage with a localStorage fallback where the host browser provides those APIs.
-
-Movies, series, and live channels are categorized from entries in the playlist a user loads; HiBrowser does not include or claim a connected content catalog.
-
-## Website and media limits
-
-Website rendering still uses the VIDAA browser's engine. The embedded preview may not support sites that block framing, depend on top-level navigation, require unsupported login/cookie behavior, or use features unavailable in VIDAA. HiBrowser does not offer a system-browser handoff or a way to bypass these restrictions. The site itself may also have an app-handoff link, but iframe popups and top-level navigation are sandbox-blocked.
-
-HiBrowser does not proxy websites or streams. A remote playlist must allow cross-origin browser requests (CORS); generic XML and JSON parsing cannot guarantee support for every provider-specific schema.
-
-Video playback uses only the TV browser's native HTML5 media support. Native HLS, codecs, subtitles, seeking, and fullscreen vary by device and stream. No HLS.js bundle or DRM support is included. HiBrowser cannot extract protected streams, bypass sign-in, DRM, paywalls, CORS, or other site restrictions.
-
-This release does not implement XMLTV/EPG, Jellyfin, Emby, Plex, automatic local-network discovery, proxy settings, tabs, or a backend service. These are not represented as working integrations.
-
-## Hosting and development
-
-HiBrowser has no build step, backend, or package dependencies. It can be served from the repository root by GitHub Pages or another static HTTPS host.
-
-For local development, serve the project root with any static file server, then open its `index.html`. For example, with Python installed:
-
-```powershell
-python -m http.server 8000
+```text
+hibrowser-vidaa/
+├── index.html                  # 1920x1080 dark TV browser shell
+├── styles.css                  # WebKit 534.46-safe stylesheet (RTL + LTR)
+├── src/
+│   ├── utils.js                # ES5 DOM, class, URL/search parser, formatting
+│   ├── i18n.js                 # EN/AR dictionary & auto-detection
+│   ├── storage.js              # IndexedDB + localStorage persistence (sync + async)
+│   ├── playlist-parser.js      # Preserved tested M3U/JSON/XML parser
+│   ├── remote.js               # Centralized TV remote handler & spatial focus engine
+│   ├── keyboard.js             # Bilingual EN/AR/Symbols on-screen TV keyboard
+│   ├── browser.js              # Tab manager, Smart/Direct/Frame navigation & error UI
+│   ├── media.js                # HTML5 media codec probes, player & optional playlists
+│   ├── diagnostics.js          # Environment/JS/CSS/media/TV checks & 20-test checklist
+│   └── app.js                  # Main application controller
+├── tests/
+│   ├── es5-check.test.js       # Enforces strict ES5 & WebKit 534.46 CSS rules
+│   ├── url-router.test.js      # Tests URL detection, auto-HTTPS, search & security
+│   ├── storage.test.js         # Tests storage bounds & graceful fallback
+│   └── playlist-parser.test.js # Tests M3U/JSON/XML parsing
+└── docs/
+    ├── ARCHITECTURE.md         # Honest VIDAA runtime analysis & limitations
+    ├── INSTALLATION.md         # TV deployment, local dev & GitHub Pages guide
+    ├── REMOTE_CONTROL.md       # Key mappings, focus system & calibration guide
+    └── TESTING_PLAN.md         # 20-test real-device VIDAA verification checklist
 ```
 
-Run the core tests with Node.js:
+## Quick Start & Tests
 
-```powershell
-node tests/playlist-parser.test.js
+```bash
+# Serve locally
+python3 -m http.server 8000
+
+# Run all automated tests
+node tests/es5-check.test.js
+node tests/url-router.test.js
 node tests/storage.test.js
+node tests/playlist-parser.test.js
 ```
 
-The source is organized as `src/app.js` (screens and remote interaction), `src/playlist-parser.js` (bounded M3U/JSON/XML parsing), and `src/storage.js` (browser persistence). `index.html` and `styles.css` provide the interface.
+## Documentation
+
+- [Installation & Deployment](docs/INSTALLATION.md)
+- [Architecture & VIDAA OS Limitations](docs/ARCHITECTURE.md)
+- [Remote Control & Focus System](docs/REMOTE_CONTROL.md)
+- [20-Test Verification Plan](docs/TESTING_PLAN.md)
