@@ -442,6 +442,21 @@
     openModal("modal-menu");
   }
 
+  function bindAutoDir(inputEl) {
+    if (!inputEl) { return; }
+    var syncDir = function () {
+      var val = String(inputEl.value || "");
+      if (!val) {
+        inputEl.setAttribute("dir", i18n.getLanguage() === "ar" ? "rtl" : "ltr");
+      } else {
+        inputEl.setAttribute("dir", utils.isArabicText(val) ? "rtl" : "ltr");
+      }
+    };
+    utils.addListener(inputEl, "input", syncDir, false);
+    utils.addListener(inputEl, "keyup", syncDir, false);
+    syncDir();
+  }
+
   function bindAutoKb(inputEl, isUrl, onSubmit) {
     if (!inputEl) { return; }
     utils.addListener(inputEl, "click", function () {
@@ -485,7 +500,11 @@
         return false;
       };
       bindAutoKb(ntInput, false, function (val) { browser.navigate(val); });
+      bindAutoDir(ntInput);
     }
+    bindAutoDir(utils.byId("bms-filter"));
+    bindAutoDir(utils.byId("hist-filter"));
+    bindAutoDir(utils.byId("bm-edit-name"));
     bindAutoKb(utils.byId("address-input"), true, function (val) { browser.navigate(val); });
 
     if (utils.byId("newtab-google-btn")) {

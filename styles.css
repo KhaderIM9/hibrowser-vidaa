@@ -1,8 +1,9 @@
 /* ============================================================
-   HiBrowser — Full-Screen Smart TV Web Browser Stylesheet
-   Target: Hisense VIDAA OS (1280x720 CSS / 1920x1080 physical, DPR 1.5)
-   NO position: sticky, NO CSS Grid, NO backdrop-filter, NO CSS vars
-   Safe Flexbox + float/clearfix layout for maximum TV compatibility
+   HiBrowser — Legacy WebKit 534.46 & Hisense VIDAA TV Stylesheet
+   Target: 1920x1080 & 1280x720 TVs (5% safe margins, zero overscan)
+   NO CSS Grid, NO CSS Variables, NO backdrop-filter, NO flex/order,
+   NO position: sticky, NO gradients, NO blur shadows.
+   Layout: display: table / table-cell, float + clearfix, inline-block
    ============================================================ */
 
 * {
@@ -19,8 +20,8 @@ html, body {
   background: #060b12;
   color: #edf2f7;
   font-family: Tahoma, Arial, "Geeza Pro", "DejaVu Sans", Helvetica, sans-serif;
-  font-size: 17px;
-  line-height: 1.4;
+  font-size: 18px;
+  line-height: 1.45;
   overflow: hidden;
 }
 
@@ -45,7 +46,7 @@ button, select {
 }
 
 button:disabled {
-  opacity: 0.35;
+  opacity: 0.38;
   cursor: default;
 }
 
@@ -69,26 +70,27 @@ button:disabled {
   left: -9999px;
 }
 
-/* ---------- High-Contrast TV Focus Ring ---------- */
+/* ---------- High-Visibility Zero-Blur TV Focus Ring ---------- */
 button:focus,
 input:focus,
 select:focus,
 textarea:focus,
 a:focus,
 .tv-focus {
-  outline: 0;
+  outline: 3px solid #38bdf8;
   border-color: #38bdf8 !important;
-  -webkit-box-shadow: 0 0 0 3px #0ea5e9, 0 0 14px rgba(14, 165, 233, 0.55) !important;
-  box-shadow: 0 0 0 3px #0ea5e9, 0 0 14px rgba(14, 165, 233, 0.55) !important;
+  -webkit-box-shadow: 0 0 0 3px #0ea5e9 !important;
+  box-shadow: 0 0 0 3px #0ea5e9 !important;
   position: relative;
-  z-index: 20;
+  z-index: 25;
 }
 
 .speed-tile.tv-focus,
 .btn.tv-focus,
-.menu-tile.tv-focus {
-  -webkit-transform: scale(1.03);
-  transform: scale(1.03);
+.menu-tile.tv-focus,
+.chrome-btn.tv-focus {
+  -webkit-transform: scale(1.04);
+  transform: scale(1.04);
 }
 
 body.perf-ultra *,
@@ -112,21 +114,17 @@ body.perf-ultra .tv-focus {
   overflow: hidden;
 }
 
-/* ---------- Slim Single-Row Chrome Bar ---------- */
+/* ---------- Slim Single-Row Chrome Bar (Table Layout: WebKit 534.46 Safe) ---------- */
 .chrome-bar {
   position: relative;
+  display: table;
+  table-layout: auto;
   width: 100%;
-  height: 58px;
-  padding: 7px 14px;
+  height: 64px;
+  padding: 8px 4%;
   background: #0b121e;
-  border-bottom: 1px solid #1d2b40;
+  border-bottom: 2px solid #1d2b40;
   direction: ltr;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: flex;
-  -webkit-box-align: center;
-  -webkit-align-items: center;
-  align-items: center;
   z-index: 50;
 }
 
@@ -135,78 +133,94 @@ body.perf-ultra .tv-focus {
 }
 
 .chrome-nav,
+.chrome-address-form,
 .chrome-actions {
-  -webkit-flex: 0 0 auto;
-  flex: 0 0 auto;
+  display: table-cell;
+  vertical-align: middle;
+}
+
+.chrome-nav {
   white-space: nowrap;
+  width: 1%;
+  padding-right: 8px;
+}
+
+.chrome-actions {
+  white-space: nowrap;
+  width: 1%;
+  padding-left: 8px;
 }
 
 .chrome-address-form {
-  -webkit-box-flex: 1;
-  -webkit-flex: 1 1 auto;
-  flex: 1 1 auto;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: flex;
-  -webkit-box-align: center;
-  -webkit-align-items: center;
-  align-items: center;
-  margin: 0 8px;
-  min-width: 120px;
+  width: 98%;
+  padding: 0 2px;
+}
+
+.chrome-address-table {
+  display: table;
+  width: 100%;
+}
+
+.chrome-address-input-cell {
+  display: table-cell;
+  width: 99%;
+  vertical-align: middle;
+}
+
+.chrome-address-go-cell {
+  display: table-cell;
+  width: 1%;
+  padding-left: 6px;
+  vertical-align: middle;
+  white-space: nowrap;
 }
 
 .chrome-address-input {
-  -webkit-box-flex: 1;
-  -webkit-flex: 1 1 auto;
-  flex: 1 1 auto;
+  display: block;
   width: 100%;
-  height: 42px;
+  height: 46px;
   padding: 6px 14px;
-  border: 2px solid #24354c;
+  border: 2px solid #2a3e5a;
   -webkit-border-radius: 8px;
   border-radius: 8px;
-  background: #060b12;
+  background: #050910;
   color: #f8fafc;
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .chrome-btn {
   display: inline-block;
-  min-width: 42px;
-  height: 42px;
+  min-width: 46px;
+  height: 46px;
   margin: 0 2px;
   padding: 0 10px;
-  border: 2px solid #1e2d42;
+  border: 2px solid #233349;
   -webkit-border-radius: 8px;
   border-radius: 8px;
-  background: #121c2c;
-  color: #e2e8f0;
-  font-size: 18px;
+  background: #131f30;
+  color: #f1f5f9;
+  font-size: 20px;
   font-weight: bold;
-  line-height: 38px;
+  line-height: 42px;
   text-align: center;
   vertical-align: middle;
   -webkit-transition: background 0.12s ease;
   transition: background 0.12s ease;
 }
 
-.chrome-btn:hover {
-  background: #1b293f;
-}
-
 .chrome-btn-go {
-  margin-left: 6px;
-  padding: 0 16px;
+  padding: 0 18px;
   background: #0284c7;
   border-color: #38bdf8;
   color: #ffffff;
-  font-size: 15px;
+  font-size: 17px;
+  margin: 0;
 }
 
 .chrome-btn-tabs {
-  min-width: 42px;
-  font-size: 15px;
-  border-color: #2f435f;
+  min-width: 46px;
+  font-size: 17px;
+  border-color: #344a68;
 }
 
 .chrome-btn.is-bookmarked {
@@ -220,32 +234,33 @@ body.perf-ultra .tv-focus {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 3px;
+  height: 4px;
   background: #111d2e;
   overflow: hidden;
 }
 
 .progress-fill {
   width: 0%;
-  height: 3px;
+  height: 4px;
   background: #38bdf8;
   -webkit-transition: width 0.25s ease;
   transition: width 0.25s ease;
 }
 
-/* ---------- Floating Restore Pill (True Full-Screen) ---------- */
+/* ---------- Floating Restore Pill (True Full-Screen, TV-Safe Margin) ---------- */
 .fs-restore-btn {
   position: fixed;
-  top: 12px;
-  right: 16px;
+  top: 24px;
+  right: 4%;
   left: auto;
-  padding: 6px 14px;
-  border: 2px solid rgba(56, 189, 248, 0.75);
-  -webkit-border-radius: 20px;
-  border-radius: 20px;
-  background: rgba(6, 11, 18, 0.88);
-  color: #e2e8f0;
-  font-size: 14px;
+  padding: 8px 18px;
+  border: 2px solid #38bdf8;
+  -webkit-border-radius: 22px;
+  border-radius: 22px;
+  background: #08111e;
+  background: rgba(8, 17, 30, 0.92);
+  color: #f1f5f9;
+  font-size: 16px;
   font-weight: bold;
   z-index: 300;
 }
@@ -253,8 +268,8 @@ body.perf-ultra .tv-focus {
 .fs-restore-btn:focus,
 .fs-restore-btn.tv-focus {
   position: fixed !important;
-  top: 12px;
-  right: 16px;
+  top: 24px;
+  right: 4%;
   left: auto;
   z-index: 300;
 }
@@ -262,21 +277,21 @@ body.perf-ultra .tv-focus {
 /* ---------- Subtle Frame-Block Hint Strip ---------- */
 .hint-strip {
   position: fixed;
-  top: 58px;
+  top: 64px;
   left: 0;
   right: 0;
-  padding: 7px 14px;
+  padding: 8px 4%;
   background: #231906;
   border-bottom: 1px solid #854d0e;
   color: #fef3c7;
-  font-size: 14px;
+  font-size: 15px;
   z-index: 45;
 }
 
 .hint-text {
   float: left;
-  max-width: 78%;
-  line-height: 32px;
+  max-width: 76%;
+  line-height: 36px;
 }
 
 body.is-rtl .hint-text {
@@ -294,7 +309,7 @@ body.is-rtl .hint-actions {
 /* ---------- 100% Full-Screen Viewport ---------- */
 .viewport {
   position: fixed;
-  top: 58px;
+  top: 64px;
   left: 0;
   right: 0;
   bottom: 0;
@@ -315,7 +330,7 @@ body.is-chrome-hidden .viewport {
   background: #ffffff;
 }
 
-/* ---------- Clean Full-Screen New Tab Speed Dial ---------- */
+/* ---------- Clean Full-Screen New Tab Speed Dial (5% TV Safe Area) ---------- */
 .newtab-stage {
   position: absolute;
   top: 0;
@@ -323,39 +338,37 @@ body.is-chrome-hidden .viewport {
   right: 0;
   bottom: 0;
   overflow-y: auto;
-  padding: 34px 48px 36px 48px;
+  padding: 28px 5% 32px 5%;
   background: #070d16;
-  background: -webkit-linear-gradient(315deg, #0b1829 0%, #070c14 60%, #091422 100%);
-  background: linear-gradient(135deg, #0b1829 0%, #070c14 60%, #091422 100%);
 }
 
 .newtab-inner {
   width: 100%;
-  max-width: 1120px;
+  max-width: 1360px;
   margin: 0 auto;
 }
 
 .newtab-brand {
-  margin-bottom: 22px;
+  margin-bottom: 20px;
   text-align: center;
 }
 
 .brand-mark {
   display: inline-block;
   vertical-align: middle;
-  margin-right: 10px;
+  margin-right: 12px;
   line-height: 1;
 }
 
 body.is-rtl .brand-mark {
   margin-right: 0;
-  margin-left: 10px;
+  margin-left: 12px;
 }
 
 .newtab-title {
   display: inline-block;
   vertical-align: middle;
-  font-size: 30px;
+  font-size: 32px;
   font-weight: bold;
   color: #f8fafc;
   margin-right: 14px;
@@ -373,20 +386,20 @@ body.is-rtl .newtab-title {
   -webkit-border-radius: 16px;
   border-radius: 16px;
   background: #0f1724;
-  border: 1px solid #233247;
-  font-size: 13px;
-  color: #cbd5e1;
+  border: 1px solid #2b3c55;
+  font-size: 14px;
+  color: #e2e8f0;
   margin-right: 10px;
 }
 
 .conn-dot {
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   -webkit-border-radius: 50%;
   border-radius: 50%;
   background: #22c55e;
-  margin-right: 5px;
+  margin-right: 6px;
   vertical-align: middle;
 }
 
@@ -394,30 +407,36 @@ body.is-rtl .newtab-title {
   background: #ef4444;
 }
 
+.conn-pill.is-offline {
+  border-color: #ef4444;
+  color: #fecaca;
+}
+
 .newtab-clock {
   display: inline-block;
   vertical-align: middle;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: bold;
-  color: #94a3b8;
+  color: #cbd5e1;
   direction: ltr;
 }
 
 .newtab-search {
-  max-width: 820px;
-  margin: 0 auto 30px auto;
+  max-width: 880px;
+  margin: 0 auto 26px auto;
 }
 
 .newtab-input {
+  display: block;
   width: 100%;
-  height: 56px;
+  height: 58px;
   padding: 10px 20px;
-  border: 2px solid #293b56;
+  border: 2px solid #2f4360;
   -webkit-border-radius: 12px;
   border-radius: 12px;
   background: #050910;
   color: #f8fafc;
-  font-size: 20px;
+  font-size: 21px;
   margin-bottom: 12px;
 }
 
@@ -428,15 +447,15 @@ body.is-rtl .newtab-title {
 /* ---------- Buttons ---------- */
 .btn {
   display: inline-block;
-  min-height: 46px;
-  margin: 3px 5px;
-  padding: 8px 18px;
-  border: 2px solid #29394f;
-  -webkit-border-radius: 9px;
-  border-radius: 9px;
+  min-height: 48px;
+  margin: 4px 6px;
+  padding: 8px 20px;
+  border: 2px solid #2e405a;
+  -webkit-border-radius: 10px;
+  border-radius: 10px;
   background: #131f30;
   color: #f1f5f9;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: bold;
   text-align: center;
   vertical-align: middle;
@@ -445,16 +464,16 @@ body.is-rtl .newtab-title {
 }
 
 .btn-sm {
-  min-height: 40px;
-  padding: 6px 13px;
+  min-height: 42px;
+  padding: 6px 14px;
   font-size: 15px;
 }
 
 .btn-xs {
-  min-height: 32px;
-  padding: 3px 10px;
-  font-size: 13px;
-  margin: 0 2px;
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: 14px;
+  margin: 0 3px;
 }
 
 .btn-primary {
@@ -471,8 +490,8 @@ body.is-rtl .newtab-title {
 
 .btn-secondary {
   background: #131f30;
-  border-color: #2b3c55;
-  color: #e2e8f0;
+  border-color: #2f425e;
+  color: #f1f5f9;
 }
 
 .btn-danger {
@@ -484,19 +503,19 @@ body.is-rtl .newtab-title {
 .btn-ghost {
   background: transparent;
   border-color: #64748b;
-  color: #e2e8f0;
+  color: #f1f5f9;
 }
 
 .link-btn {
   float: right;
   margin-left: 10px;
-  padding: 4px 10px;
-  border: 1px solid #24354d;
-  -webkit-border-radius: 7px;
-  border-radius: 7px;
-  background: #0e1624;
+  padding: 6px 14px;
+  border: 2px solid #283a53;
+  -webkit-border-radius: 8px;
+  border-radius: 8px;
+  background: #0e1726;
   color: #7dd3fc;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: bold;
 }
 
@@ -509,19 +528,19 @@ body.is-rtl .link-btn {
 /* ---------- Speed Dial Tiles ---------- */
 .speed-section {
   clear: both;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
 }
 
 .speed-head {
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .speed-label {
   float: left;
-  font-size: 17px;
+  font-size: 19px;
   font-weight: bold;
-  color: #cbd5e1;
-  line-height: 32px;
+  color: #e2e8f0;
+  line-height: 36px;
 }
 
 body.is-rtl .speed-label {
@@ -529,7 +548,7 @@ body.is-rtl .speed-label {
 }
 
 .speed-grid {
-  margin: 0 -7px;
+  margin: 0 -8px;
   zoom: 1;
 }
 
@@ -546,10 +565,10 @@ body.is-rtl .speed-label {
   display: block;
   float: left;
   width: 23%;
-  min-height: 104px;
+  min-height: 112px;
   margin: 0 1% 14px 1%;
-  padding: 14px 16px;
-  border: 2px solid #1d2c40;
+  padding: 16px 18px;
+  border: 2px solid #22334a;
   -webkit-border-radius: 12px;
   border-radius: 12px;
   background: #0e1726;
@@ -566,22 +585,22 @@ body.is-rtl .speed-tile {
 
 .tile-badge {
   display: inline-block;
-  width: 34px;
-  height: 34px;
-  line-height: 34px;
+  width: 38px;
+  height: 38px;
+  line-height: 38px;
   text-align: center;
-  -webkit-border-radius: 8px;
-  border-radius: 8px;
+  -webkit-border-radius: 9px;
+  border-radius: 9px;
   background: #0b3a5b;
   color: #38bdf8;
-  font-size: 17px;
+  font-size: 19px;
   font-weight: bold;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .tile-name {
   display: block;
-  font-size: 17px;
+  font-size: 19px;
   font-weight: bold;
   color: #f8fafc;
   white-space: nowrap;
@@ -591,8 +610,8 @@ body.is-rtl .speed-tile {
 
 .tile-host {
   display: block;
-  font-size: 13px;
-  color: #8fa3bc;
+  font-size: 14px;
+  color: #9bb0c9;
   direction: ltr;
   white-space: nowrap;
   overflow: hidden;
@@ -600,7 +619,7 @@ body.is-rtl .speed-tile {
 }
 
 .recent-strip {
-  margin: 0 -7px;
+  margin: 0 -8px;
   zoom: 1;
 }
 
@@ -609,8 +628,8 @@ body.is-rtl .speed-tile {
   float: left;
   width: 31.33%;
   margin: 0 1% 10px 1%;
-  padding: 10px 14px;
-  border: 2px solid #1c293c;
+  padding: 12px 16px;
+  border: 2px solid #213046;
   -webkit-border-radius: 10px;
   border-radius: 10px;
   background: #0c1421;
@@ -618,8 +637,8 @@ body.is-rtl .speed-tile {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 15px;
-  color: #e2e8f0;
+  font-size: 16px;
+  color: #f1f5f9;
 }
 
 body.is-rtl .recent-pill {
@@ -634,17 +653,17 @@ body.is-rtl .recent-pill {
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 64px 28px;
+  padding: 56px 5%;
   background: #070d16;
   text-align: center;
   overflow-y: auto;
 }
 
 .status-card {
-  max-width: 680px;
+  max-width: 720px;
   margin: 0 auto;
-  padding: 32px;
-  border: 1px solid #22334c;
+  padding: 34px;
+  border: 2px solid #263952;
   -webkit-border-radius: 16px;
   border-radius: 16px;
   background: #0f1828;
@@ -652,13 +671,13 @@ body.is-rtl .recent-pill {
 
 .status-badge {
   display: inline-block;
-  padding: 4px 12px;
+  padding: 5px 14px;
   -webkit-border-radius: 14px;
   border-radius: 14px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: bold;
   letter-spacing: 1px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .badge-info, .badge-pass { background: #064e3b; color: #6ee7b7; border: 1px solid #10b981; }
@@ -667,58 +686,59 @@ body.is-rtl .recent-pill {
 .badge-direct { background: #1e293b; color: #93c5fd; border: 1px solid #3b82f6; }
 
 .status-title {
-  margin: 0 0 10px 0;
-  font-size: 26px;
+  margin: 0 0 12px 0;
+  font-size: 28px;
   color: #f8fafc;
 }
 
 .status-body {
-  margin: 0 0 12px 0;
-  font-size: 17px;
-  color: #b4c3d6;
+  margin: 0 0 14px 0;
+  font-size: 18px;
+  color: #c2d1e3;
 }
 
 .status-url {
-  padding: 7px 12px;
+  padding: 8px 14px;
   background: #060b12;
   border: 1px solid #1e2e45;
   -webkit-border-radius: 8px;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 15px;
   color: #38bdf8;
   word-break: break-all;
 }
 
 .status-actions {
-  margin-top: 20px;
+  margin-top: 22px;
 }
 
-/* ---------- Overlay Modals / Drawers ---------- */
+/* ---------- Overlay Modals / Drawers (TV-Safe Margins) ---------- */
 .modal-backdrop {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(3, 7, 13, 0.88);
+  background: #03070d;
+  background: rgba(3, 7, 13, 0.90);
   z-index: 1000;
-  padding: 28px 24px;
+  padding: 36px 5%;
   overflow-y: auto;
 }
 
 .modal-card {
-  margin: 12px auto;
-  padding: 22px 24px;
-  border: 2px solid #263952;
+  margin: 10px auto;
+  padding: 24px 28px;
+  border: 2px solid #2b405c;
   -webkit-border-radius: 14px;
   border-radius: 14px;
   background: #0d1624;
 }
 
-.modal-sm { max-width: 560px; }
-.modal-md { max-width: 720px; }
-.modal-lg { max-width: 960px; }
-.modal-xl { max-width: 1060px; }
+.modal-sm { max-width: 580px; }
+.modal-md { max-width: 740px; }
+.modal-lg { max-width: 980px; }
+.modal-xl { max-width: 1100px; }
 
 .modal-head {
   margin-bottom: 14px;
@@ -727,7 +747,7 @@ body.is-rtl .recent-pill {
 .modal-head h2 {
   float: left;
   margin: 4px 0 0 0;
-  font-size: 23px;
+  font-size: 25px;
 }
 
 body.is-rtl .modal-head h2 {
@@ -752,27 +772,28 @@ body.is-rtl .modal-head > .btn {
 }
 
 .modal-filter {
+  display: block;
   width: 100%;
-  height: 44px;
+  height: 48px;
   padding: 6px 14px;
   margin-bottom: 12px;
-  border: 2px solid #28384e;
+  border: 2px solid #2c3f59;
   -webkit-border-radius: 8px;
   border-radius: 8px;
   background: #060b12;
   color: #f8fafc;
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .modal-list {
-  max-height: 410px;
+  max-height: 420px;
   overflow-y: auto;
 }
 
 .list-item {
-  padding: 12px 14px;
+  padding: 12px 16px;
   margin-bottom: 8px;
-  border: 1px solid #1e2d42;
+  border: 1px solid #22334a;
   -webkit-border-radius: 10px;
   border-radius: 10px;
   background: #0b1320;
@@ -780,7 +801,7 @@ body.is-rtl .modal-head > .btn {
 }
 
 .list-item.is-active {
-  border-color: #0ea5e9;
+  border-color: #38bdf8;
   background: #0b2d47;
 }
 
@@ -795,7 +816,7 @@ body.is-rtl .list-info {
 
 .list-title {
   display: block;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: bold;
   color: #f8fafc;
   white-space: nowrap;
@@ -805,8 +826,8 @@ body.is-rtl .list-info {
 
 .list-sub {
   display: block;
-  font-size: 13px;
-  color: #8fa3bc;
+  font-size: 14px;
+  color: #9bb0c9;
   direction: ltr;
   white-space: nowrap;
   overflow: hidden;
@@ -827,18 +848,18 @@ body.is-rtl .list-actions {
 
 .menu-tile {
   width: 30%;
-  min-height: 58px;
+  min-height: 62px;
   margin: 7px 1%;
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .empty-note {
-  color: #8fa3bc;
-  font-size: 16px;
-  padding: 12px 0;
+  color: #9bb0c9;
+  font-size: 17px;
+  padding: 14px 0;
 }
 
-/* ---------- Settings & Compact Diag ---------- */
+/* ---------- Settings ---------- */
 .settings-grid {
   margin: 0 -10px;
 }
@@ -855,22 +876,22 @@ body.is-rtl .settings-col {
 
 .field-label {
   display: block;
-  margin: 10px 0 4px 0;
-  font-size: 14px;
+  margin: 12px 0 5px 0;
+  font-size: 15px;
   font-weight: bold;
-  color: #cbd5e1;
+  color: #e2e8f0;
 }
 
 .field-select, .field-input {
   width: 100%;
-  height: 44px;
+  height: 46px;
   padding: 6px 12px;
-  border: 2px solid #283a53;
+  border: 2px solid #2c3f59;
   -webkit-border-radius: 8px;
   border-radius: 8px;
   background: #060b12;
   color: #f8fafc;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .inline-field .field-input {
@@ -886,10 +907,14 @@ body.is-rtl .settings-col {
   vertical-align: middle;
 }
 
+body.is-rtl .inline-field .btn {
+  margin: 0 2% 0 0;
+}
+
 .data-bar {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid #1c2a3e;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #1e2d42;
 }
 
 .report-out {
@@ -903,78 +928,31 @@ body.is-rtl .settings-col {
   background: #050910;
   color: #a5f3fc;
   font-family: monospace;
-  font-size: 13px;
-}
-
-.diag-box {
-  margin-top: 16px;
-  padding: 14px;
-  border: 1px solid #1d2b40;
-  -webkit-border-radius: 10px;
-  border-radius: 10px;
-  background: #080f1a;
-}
-
-.diag-box-head {
-  margin-bottom: 10px;
-  font-size: 15px;
-  color: #e2e8f0;
-}
-
-.diag-box-head strong {
-  float: left;
-  line-height: 32px;
-}
-
-.diag-box-head button {
-  float: right;
-}
-
-.diag-row {
-  padding: 5px 0;
-  border-bottom: 1px solid #142030;
-  font-size: 13px;
-  overflow: hidden;
-  direction: ltr;
-  text-align: left;
-}
-
-.diag-row:last-child {
-  border-bottom: 0;
-}
-
-.diag-key {
-  float: left;
-  color: #cbd5e1;
-}
-
-.diag-val {
-  float: right;
-  color: #7dd3fc;
-  font-family: monospace;
+  font-size: 14px;
 }
 
 .confirm-body {
-  font-size: 16px;
+  font-size: 17px;
   color: #cbd5e1;
   margin: 10px 0 18px 0;
 }
 
 .error-text {
   color: #f87171;
-  font-size: 14px;
-  min-height: 18px;
+  font-size: 15px;
+  min-height: 20px;
   margin: 8px 0 0 0;
 }
 
 .modal-actions {
-  margin-top: 16px;
+  margin-top: 18px;
 }
 
 /* ---------- On-Screen TV Keyboard ---------- */
 .kb-preview {
+  display: block;
   width: 100%;
-  height: 52px;
+  height: 54px;
   padding: 8px 16px;
   margin-bottom: 14px;
   border: 2px solid #38bdf8;
@@ -982,7 +960,7 @@ body.is-rtl .settings-col {
   border-radius: 10px;
   background: #050a12;
   color: #ffffff;
-  font-size: 21px;
+  font-size: 22px;
 }
 
 .kb-row {
@@ -993,101 +971,130 @@ body.is-rtl .settings-col {
 
 .kb-key {
   display: inline-block;
-  min-width: 60px;
-  height: 48px;
+  min-width: 62px;
+  height: 50px;
   margin: 2px 3px;
   padding: 0 8px;
-  border: 2px solid #26364c;
+  border: 2px solid #293c56;
   -webkit-border-radius: 8px;
   border-radius: 8px;
   background: #132033;
   color: #f8fafc;
-  font-size: 19px;
+  font-size: 20px;
   font-weight: bold;
-  line-height: 44px;
+  line-height: 46px;
   vertical-align: middle;
 }
 
-.kb-key-wide { min-width: 96px; font-size: 15px; }
-.kb-key-fn { min-width: 78px; background: #1b2a40; font-size: 14px; }
+.kb-key-wide { min-width: 98px; font-size: 16px; }
+.kb-key-fn { min-width: 80px; background: #1b2a40; font-size: 15px; }
 .kb-key-fn.is-active { background: #0b3a5b; border-color: #38bdf8; }
-.kb-key-space { min-width: 180px; background: #182539; font-size: 15px; }
-.kb-key-done { min-width: 126px; background: #0284c7; border-color: #38bdf8; font-size: 16px; }
-.kb-key-cancel { min-width: 90px; background: #3f1d28; border-color: #9f1239; color: #ffe4e6; font-size: 15px; }
+.kb-key-space { min-width: 184px; background: #182539; font-size: 16px; }
+.kb-key-done { min-width: 128px; background: #0284c7; border-color: #38bdf8; font-size: 17px; }
+.kb-key-cancel { min-width: 92px; background: #3f1d28; border-color: #9f1239; color: #ffe4e6; font-size: 16px; }
 
-/* ---------- Toast & Live Remote HUD ---------- */
+/* ---------- Toast & Live Remote HUD (TV-Safe Margin) ---------- */
 .toast {
   position: fixed;
-  bottom: 20px;
+  bottom: 28px;
   left: 50%;
   -webkit-transform: translateX(-50%);
   transform: translateX(-50%);
-  padding: 10px 20px;
-  border: 1px solid #38bdf8;
-  -webkit-border-radius: 20px;
-  border-radius: 20px;
+  padding: 10px 22px;
+  border: 2px solid #38bdf8;
+  -webkit-border-radius: 22px;
+  border-radius: 22px;
+  background: #09111d;
   background: rgba(9, 17, 29, 0.96);
   color: #f8fafc;
-  font-size: 15px;
+  font-size: 16px;
+  font-weight: bold;
   z-index: 2000;
 }
 
 .remote-hud {
   position: fixed;
-  bottom: 14px;
-  right: 16px;
-  padding: 6px 14px;
+  bottom: 28px;
+  right: 5%;
+  padding: 7px 15px;
   border: 2px solid #0ea5e9;
   -webkit-border-radius: 18px;
   border-radius: 18px;
-  background: rgba(6, 11, 18, 0.94);
+  background: #060b12;
+  background: rgba(6, 11, 18, 0.95);
   color: #7dd3fc;
   font-family: monospace;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: bold;
   z-index: 2100;
 }
 
-/* ---------- 1920x1080 & 4K Scaling ---------- */
+/* ---------- 1920x1080 Large TV Tuning ---------- */
 @media (min-width: 1600px) {
-  .chrome-bar { height: 68px; padding: 9px 20px; }
-  .viewport { top: 68px; }
-  .hint-strip { top: 68px; }
-  .chrome-address-input { height: 48px; font-size: 20px; }
-  .chrome-btn { min-width: 48px; height: 48px; line-height: 44px; font-size: 20px; }
-  .newtab-input { height: 64px; font-size: 24px; }
-  .speed-tile { min-height: 124px; }
+  body { font-size: 21px; }
+  .chrome-bar { height: 74px; padding: 10px 5%; }
+  .viewport { top: 74px; }
+  .hint-strip { top: 74px; }
+  .chrome-address-input { height: 52px; font-size: 22px; }
+  .chrome-btn { min-width: 52px; height: 52px; line-height: 48px; font-size: 22px; }
+  .chrome-btn-go { font-size: 19px; padding: 0 22px; }
+  .newtab-stage { padding: 42px 5%; }
+  .newtab-title { font-size: 40px; }
+  .newtab-input { height: 68px; font-size: 24px; }
+  .speed-tile { min-height: 136px; padding: 20px; }
+  .tile-name { font-size: 22px; }
+  .tile-host { font-size: 16px; }
+  .recent-pill { font-size: 19px; padding: 14px 18px; }
+  .btn { min-height: 54px; font-size: 20px; }
 }
 
+/* ---------- 4K TV Tuning ---------- */
 @media (min-width: 2800px) {
-  body { font-size: 24px; }
-  .chrome-bar { height: 84px; padding: 12px 32px; }
-  .viewport { top: 84px; }
-  .chrome-address-input { height: 60px; font-size: 26px; }
-  .chrome-btn { min-width: 60px; height: 60px; line-height: 56px; font-size: 24px; }
+  body { font-size: 26px; }
+  .chrome-bar { height: 92px; }
+  .viewport { top: 92px; }
+  .chrome-address-input { height: 64px; font-size: 28px; }
+  .chrome-btn { min-width: 64px; height: 64px; line-height: 60px; font-size: 26px; }
 }
 
 /* ---------- Tablet / Small Laptop ---------- */
 @media (max-width: 900px) {
+  .chrome-bar { padding: 8px 10px; }
   .speed-tile { width: 31.33%; }
   .recent-pill { width: 48%; }
   .settings-col { float: none; width: 100%; padding: 0; }
   .menu-tile { width: 47%; }
 }
 
-/* ---------- Mobile (320-640px) ---------- */
+/* ---------- Mobile (320-640px, No flex-wrap/order) ---------- */
 @media (max-width: 640px) {
   .chrome-bar {
+    position: relative;
+    display: block;
     height: auto;
-    padding: 6px 6px;
-    -webkit-flex-wrap: wrap;
-    flex-wrap: wrap;
+    padding: 6px 8px 8px 8px;
   }
-  .chrome-nav { order: 1; }
-  .chrome-actions { order: 2; margin-left: auto; }
-  .chrome-address-form { order: 3; width: 100%; -webkit-flex: 0 0 100%; flex: 0 0 100%; margin: 6px 0 0 0; }
-  .viewport { top: 96px; }
-  .hint-strip { top: 96px; }
+  .chrome-nav {
+    display: inline-block;
+    width: auto;
+    padding: 0;
+  }
+  .chrome-actions {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    display: block;
+    width: auto;
+    padding: 0;
+  }
+  .chrome-address-form {
+    display: block;
+    clear: both;
+    width: 100%;
+    padding: 6px 0 0 0;
+  }
+  .viewport { top: 94px; }
+  .hint-strip { top: 94px; }
   .chrome-btn { min-width: 31px; height: 34px; line-height: 30px; margin: 0 1px; padding: 0 4px; font-size: 14px; }
   .chrome-btn-go { padding: 0 10px; font-size: 13px; }
   .chrome-btn-tabs { min-width: 31px; font-size: 13px; }

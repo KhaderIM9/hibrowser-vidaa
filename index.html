@@ -22,10 +22,16 @@
       </div>
 
       <form class="chrome-address-form" id="address-form">
-        <input id="address-input" class="chrome-address-input" type="text" dir="ltr" autocomplete="off"
-          data-i18n-placeholder="addressPlaceholder"
-          placeholder="Enter URL (example.com) or search Google…">
-        <button class="chrome-btn chrome-btn-go" id="btn-go" type="submit" data-i18n="btnGo">Go</button>
+        <div class="chrome-address-table">
+          <div class="chrome-address-input-cell">
+            <input id="address-input" class="chrome-address-input" type="text" dir="ltr" autocomplete="off"
+              data-i18n-placeholder="addressPlaceholder"
+              placeholder="Enter URL (example.com) or search Google…">
+          </div>
+          <div class="chrome-address-go-cell">
+            <button class="chrome-btn chrome-btn-go" id="btn-go" type="submit" data-i18n="btnGo">Go</button>
+          </div>
+        </div>
       </form>
 
       <div class="chrome-actions">
@@ -84,7 +90,7 @@
           </div>
 
           <form class="newtab-search" id="newtab-form">
-            <input id="newtab-input" class="newtab-input" type="text" dir="auto" autocomplete="off"
+            <input id="newtab-input" class="newtab-input" type="text" autocomplete="off"
               data-i18n-placeholder="addressPlaceholder"
               placeholder="Enter URL (example.com) or search Google…">
             <div class="newtab-search-btns">
@@ -189,7 +195,7 @@
         </div>
         <div class="clearfix"></div>
       </div>
-      <input class="modal-filter" id="bms-filter" type="text" dir="auto"
+      <input class="modal-filter" id="bms-filter" type="text"
         data-i18n-placeholder="filterPlaceholder" placeholder="Filter by title or URL…">
       <div class="modal-list" id="bms-list"></div>
       <p class="empty-note is-hidden" id="bms-empty" data-i18n="emptyBookmarks">No bookmarks yet.</p>
@@ -207,7 +213,7 @@
         </div>
         <div class="clearfix"></div>
       </div>
-      <input class="modal-filter" id="hist-filter" type="text" dir="auto"
+      <input class="modal-filter" id="hist-filter" type="text"
         data-i18n-placeholder="filterPlaceholder" placeholder="Filter by title or URL…">
       <div class="modal-list" id="hist-list"></div>
       <p class="empty-note is-hidden" id="hist-empty" data-i18n="emptyHistory">No browsing history yet.</p>
@@ -299,7 +305,7 @@
       <form id="bm-edit-form">
         <label class="field-label" for="bm-edit-name" data-i18n="labelTitle">Title</label>
         <div class="inline-field">
-          <input class="field-input" id="bm-edit-name" type="text" dir="auto" maxlength="80">
+          <input class="field-input" id="bm-edit-name" type="text" maxlength="80">
           <button class="btn btn-secondary btn-sm" id="bm-kb-name" type="button">⌨</button>
         </div>
         <label class="field-label" for="bm-edit-url" data-i18n="labelUrl">URL</label>
