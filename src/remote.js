@@ -17,7 +17,6 @@
   var lastOkTime = 0;
   var DIR_REPEAT_MS = 85;
   var OK_DEBOUNCE_MS = 220;
-  var domObserver = null;
 
   var KEY_ACTIONS = {
     // Directional arrows
@@ -597,19 +596,6 @@
         target = target.parentNode;
       }
     }, true);
-    if (typeof window.MutationObserver === "function" && !domObserver && document.body) {
-      try {
-        domObserver = new window.MutationObserver(function () {
-          if (currentFocusEl && !isElementVisible(currentFocusEl)) {
-            utils.removeClass(currentFocusEl, "tv-focus");
-            currentFocusEl = null;
-          }
-        });
-        domObserver.observe(document.body, { childList: true, subtree: true });
-      } catch (err) {
-        domObserver = null;
-      }
-    }
   }
 
   window.HiBrowserRemote = {

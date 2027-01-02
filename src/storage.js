@@ -23,10 +23,10 @@
       activeTabId: "",
       settings: {
         language: "auto",
-        navMode: "smart",
+        navMode: "direct",
         searchEngine: "google",
         keyboardMode: "button",
-        perfMode: "standard",
+        perfMode: "ultra",
         remoteHud: false
       }
     };

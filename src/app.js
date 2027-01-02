@@ -1064,7 +1064,6 @@
     remote.bindGlobalEvents();
 
     renderNewTab();
-    window.setInterval(updateClock, 30000);
 
     var initialFocus = utils.byId("newtab-input");
     if (browser.getCurrentUrl()) {

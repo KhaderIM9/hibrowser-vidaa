@@ -32,16 +32,16 @@ assert.strictEqual(normalized.bookmarks.length, 200);
 assert.strictEqual(normalized.history.length, 100);
 assert.strictEqual(normalized.tabs.length, 6);
 assert.strictEqual(normalized.settings.language, "auto");
-assert.strictEqual(normalized.settings.navMode, "smart");
+assert.strictEqual(normalized.settings.navMode, "direct");
 assert.strictEqual(normalized.settings.searchEngine, "google");
 assert.strictEqual(normalized.settings.keyboardMode, "button");
-assert.strictEqual(normalized.settings.perfMode, "standard");
+assert.strictEqual(normalized.settings.perfMode, "ultra");
 assert.strictEqual(normalized.settings.remoteHud, true);
 assert.deepStrictEqual(storage.normalize(null).bookmarks, []);
 
 storage.load(function (loaded, indexedDbAvailable) {
   assert.strictEqual(indexedDbAvailable, false);
-  assert.strictEqual(loaded.settings.navMode, "smart");
+  assert.strictEqual(loaded.settings.navMode, "direct");
 });
 storage.save(input, function (saved) {
   assert.strictEqual(saved, false);
