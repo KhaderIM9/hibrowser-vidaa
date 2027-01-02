@@ -16,26 +16,17 @@
 
   function defaults() {
     return {
-      version: 2,
-      sources: [],
+      version: 3,
       bookmarks: [],
       history: [],
-      favorites: [],
-      watchHistory: [],
-      playlists: {},
-      progress: {},
       tabs: [],
       activeTabId: "",
-      testResults: {},
       settings: {
-        startup: "home",
-        subtitles: "",
         language: "auto",
         navMode: "smart",
         searchEngine: "google",
         keyboardMode: "button",
         perfMode: "standard",
-        frameBanner: true,
         remoteHud: false
       }
     };
@@ -51,24 +42,12 @@
     if (!value || typeof value !== "object") {
       return state;
     }
-    state.sources = arrayOrEmpty(value.sources, 50);
     state.bookmarks = arrayOrEmpty(value.bookmarks, 200);
     state.history = arrayOrEmpty(value.history, 100);
-    state.favorites = arrayOrEmpty(value.favorites, 500);
-    state.watchHistory = arrayOrEmpty(value.watchHistory, 100);
-    state.playlists = value.playlists && typeof value.playlists === "object" ? value.playlists : {};
-    state.progress = value.progress && typeof value.progress === "object" ? value.progress : {};
     state.tabs = arrayOrEmpty(value.tabs, 6);
     state.activeTabId = typeof value.activeTabId === "string" ? value.activeTabId : "";
-    state.testResults = value.testResults && typeof value.testResults === "object" ? value.testResults : {};
     if (value.settings && typeof value.settings === "object") {
       var s = value.settings;
-      if (s.startup === "browser" || s.startup === "iptv" || s.startup === "media" || s.startup === "home") {
-        state.settings.startup = s.startup;
-      }
-      if (typeof s.subtitles === "string") {
-        state.settings.subtitles = s.subtitles;
-      }
       if (s.language === "ar" || s.language === "en" || s.language === "auto") {
         state.settings.language = s.language;
       }
@@ -83,9 +62,6 @@
       }
       if (s.perfMode === "ultra" || s.perfMode === "standard") {
         state.settings.perfMode = s.perfMode;
-      }
-      if (typeof s.frameBanner === "boolean") {
-        state.settings.frameBanner = s.frameBanner;
       }
       if (typeof s.remoteHud === "boolean") {
         state.settings.remoteHud = s.remoteHud;
@@ -190,9 +166,8 @@
         callback(fallback, false);
         return;
       }
-      var transaction;
       try {
-        transaction = db.transaction(["state"], "readonly");
+        var transaction = db.transaction(["state"], "readonly");
         var request = transaction.objectStore("state").get("app");
         request.onsuccess = function () {
           callback(request.result ? normalize(request.result.data) : fallback, true);

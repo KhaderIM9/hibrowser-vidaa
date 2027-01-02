@@ -362,49 +362,6 @@
     if (empty) { utils.toggleClass(empty, "is-hidden", shown > 0); }
   }
 
-  function renderCompactDiag() {
-    var box = utils.byId("diag-summary");
-    if (!box) { return; }
-    utils.clearElement(box);
-    var nav = window.navigator || {};
-    var scr = window.screen || {};
-    var rows = [
-      { k: "Viewport / Screen", v: (window.innerWidth || "?") + "x" + (window.innerHeight || "?") + " / " + (scr.width || "?") + "x" + (scr.height || "?") + " (DPR " + (window.devicePixelRatio || 1) + ")" },
-      { k: "Platform / Lang", v: (nav.platform || "?") + " / " + (nav.language || "?") },
-      { k: "localStorage / fetch / Promise", v: (storage.isLocalStorageAvailable() ? "OK" : "NO") + " / " + (typeof window.fetch === "function" ? "OK" : "NO") + " / " + (typeof window.Promise === "function" ? "OK" : "NO") },
-      { k: "MutationObserver", v: typeof window.MutationObserver === "function" ? "Available" : "Not detected" },
-      { k: "ResizeObserver / AbortController", v: (typeof window.ResizeObserver === "function" ? "OK" : "Not used") + " / " + (typeof window.AbortController === "function" ? "OK" : "Not used") },
-      { k: "User-Agent", v: String(nav.userAgent || "").substring(0, 72) }
-    ];
-    var i;
-    for (i = 0; i < rows.length; i += 1) {
-      var r = utils.makeEl("div", "diag-row");
-      r.appendChild(utils.makeEl("span", "diag-key", rows[i].k));
-      r.appendChild(utils.makeEl("span", "diag-val", rows[i].v));
-      box.appendChild(r);
-    }
-    renderCompactRemoteLog();
-  }
-
-  function renderCompactRemoteLog() {
-    var logEl = utils.byId("diag-remote-log");
-    if (!logEl) { return; }
-    utils.clearElement(logEl);
-    var logs = remote.getKeyLog();
-    if (!logs.length) {
-      logEl.appendChild(utils.makeEl("div", "diag-row", "Press any TV remote key to inspect keyCode / key."));
-      return;
-    }
-    var i;
-    for (i = 0; i < logs.length && i < 5; i += 1) {
-      var item = logs[i];
-      var r = utils.makeEl("div", "diag-row");
-      r.appendChild(utils.makeEl("span", "diag-key", item.action));
-      r.appendChild(utils.makeEl("span", "diag-val", item.type + " code=" + item.keyCode + (item.key ? " key=" + item.key : "")));
-      logEl.appendChild(r);
-    }
-  }
-
   function openBookmarkEdit(bm) {
     editingBookmarkId = bm ? bm.id : "";
     utils.setText(utils.byId("bm-edit-title"), bm ? i18n.t("modalEditBookmark") : i18n.t("modalAddBookmark"));
@@ -592,7 +549,6 @@
       utils.byId("menu-settings").onclick = function () {
         closeModal("modal-menu");
         syncSettingsUI();
-        renderCompactDiag();
         openModal("modal-settings");
       };
     }
@@ -712,7 +668,6 @@
         saveState(i18n.t("msgSaved"));
       };
     }
-    if (utils.byId("diag-refresh-btn")) { utils.byId("diag-refresh-btn").onclick = renderCompactDiag; }
     if (utils.byId("set-export-btn")) { utils.byId("set-export-btn").onclick = exportJson; }
     if (utils.byId("set-import-btn")) {
       utils.byId("set-import-btn").onclick = function () {
@@ -770,13 +725,6 @@
       };
     }
 
-    remote.onKeyLog(function () {
-      var m = utils.byId("modal-settings");
-      if (m && !utils.hasClass(m, "is-hidden")) {
-        renderCompactRemoteLog();
-      }
-    });
-
     utils.addListener(window, "online", updateConnection, false);
     utils.addListener(window, "offline", updateConnection, false);
   }
@@ -824,7 +772,7 @@
         if (color === "COLOR_RED") { browser.goHome(); }
         else if (color === "COLOR_GREEN") { browser.toggleChrome(); }
         else if (color === "COLOR_YELLOW") { renderBookmarksDrawer(); openModal("modal-bookmarks"); }
-        else if (color === "COLOR_BLUE") { syncSettingsUI(); renderCompactDiag(); openModal("modal-settings"); }
+        else if (color === "COLOR_BLUE") { syncSettingsUI(); openModal("modal-settings"); }
       }
     });
     remote.bindGlobalEvents();
